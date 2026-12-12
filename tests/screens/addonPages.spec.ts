@@ -356,3 +356,20 @@ test('a page whose icon is the download glyph draws it on more', async ({ contex
   await page.goto('/more');
   await expect(page.locator('[data-more-page]').nth(0).locator('svg.lucide-download')).toHaveCount(1);
 });
+
+test("a held OK that opens a page presses nothing on it: its repeats and its release are the screen's it went down on", async ({ context, page, baseURL }) => {
+  await serve(context, page, baseURL!, pages());
+  await page.goto('/more');
+  await expectFocused(page, 'discover · Sample addon');
+  await page.keyboard.down('Enter');
+  await expect(page).toHaveURL(/\/addon\/sample\/discover$/);
+  await expectFocused(page, 'Spring, 2019');
+  // The key held on, repeating, then let go.
+  for (let i = 0; i < 10; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(page).toHaveURL(/\/addon\/sample\/discover$/);
+  expect(await focused(page)).toBe('Spring, 2019');
+  // The next press is the page's own.
+  await press(page, 'right', 'right', 'right', 'right', 'ok');
+  await expect(page).toHaveURL(/\/detail\/demo-sintel$/);
+});

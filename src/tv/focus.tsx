@@ -40,6 +40,9 @@
 // OK waits for the key to repeat or be let go, and on one that acts once a
 // press (`once`: an action's button, the question before it, a row's
 // actions), after which a held key's repeats press nothing (@/lib/okPresses).
+// A press of OK belongs to the screen it went down on: on a screen it
+// opened, its repeats and its release do nothing (a navigation is a
+// popstate: @/router).
 //
 // What covers the screen - the on-screen keyboard - is a layer: while an
 // element with `data-focus-layer` is in the page, only what is in it takes the
@@ -262,6 +265,8 @@ interface FocusDriver {
   handleKeyUp(e: KeyboardEvent): void;
   /** The keys went elsewhere: a press ends without its keyup. */
   lostKeys(): void;
+  /** Another screen shows. */
+  screenChanged(): void;
 }
 
 /** Build the engine and its keydown driver together so the global key handler
@@ -276,6 +281,8 @@ function createDriver(): FocusDriver {
   let currentEl: HTMLElement | null = null;
   let moves = 0;
   const ok = new OkPresses<HTMLElement>();
+  // The screen shown: another after each navigation.
+  let screen = 0;
 
   /** The focused item, as OK sees it: null for nothing, or nothing that
    *  takes OK. */
@@ -494,7 +501,7 @@ function createDriver(): FocusDriver {
       case TVKey.ENTER: {
         const entry = okItem();
         const item = entry ? { holds: !!entry.onHold, once: !!entry.once } : null;
-        okDoes(ok.keydown(entry ? entry.el : null, item, e.repeat === true), entry, e);
+        okDoes(ok.keydown(entry ? entry.el : null, item, e.repeat === true, screen), entry, e);
         break;
       }
       default:
@@ -505,10 +512,18 @@ function createDriver(): FocusDriver {
   const handleKeyUp = (e: KeyboardEvent) => {
     if ((e.keyCode || e.which) !== TVKey.ENTER) return;
     const entry = okItem();
-    okDoes(ok.keyup(entry ? entry.el : null), entry, e);
+    okDoes(ok.keyup(entry ? entry.el : null, screen), entry, e);
   };
 
-  return { engine, handleKey, handleKeyUp, lostKeys: () => ok.lost() };
+  return {
+    engine,
+    handleKey,
+    handleKeyUp,
+    lostKeys: () => ok.lost(),
+    screenChanged: () => {
+      screen++;
+    },
+  };
 }
 
 /* ──────────────────────────────  Context  ──────────────────────────────── */
@@ -545,12 +560,15 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
     const onKey = (e: KeyboardEvent) => driver.handleKey(e);
     const onKeyUp = (e: KeyboardEvent) => driver.handleKeyUp(e);
     const onLost = () => driver.lostKeys();
+    const onScreen = () => driver.screenChanged();
     // capture:true so we see the key before any element's own listeners and can
     // claim arrow/enter before the browser's default focus walk runs.
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('keyup', onKeyUp, true);
     window.addEventListener('blur', onLost);
+    window.addEventListener('popstate', onScreen, true);
     return () => {
+      window.removeEventListener('popstate', onScreen, true);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('blur', onLost);

@@ -22,10 +22,15 @@
 //     held OK sends an action once and presses nothing after it, and the
 //     question or the actions it opens are answered by a fresh press only.
 //
+// A press belongs to the screen it went down on (`screen`, a token the
+// engine changes with every navigation): on a screen it opened - a notice
+// opening a page, an item of more opening one - its repeats and its release
+// do nothing, and the next press is the new screen's own.
+//
 // A keydown is a repeat where the event says so, or where no keyup came
 // since the last keydown: an engine that doesn't mark repeats still marks
 // them here. The window losing the keys (`lost`) ends a press without a
-// keyup.
+// keyup; a held key's repeats after that do nothing.
 //
 // Pure: okPresses.test.ts runs it under node --test.
 
@@ -48,14 +53,19 @@ export class OkPresses<T> {
   private press: { at: T; held: boolean } | null = null;
   /** The press under way acted on an item that acts once a press. */
   private spent = false;
+  /** The screen the press under way went down on; none after `lost`. */
+  private screen: unknown = NO_SCREEN;
 
   /**
-   * A keydown of OK on `at`, which offers `item` (null for nothing focused);
-   * `repeat` where the event says it repeats.
+   * A keydown of OK on `at`, which offers `item` (null for nothing focused),
+   * on `screen`; `repeat` where the event says it repeats.
    */
-  keydown(at: T | null, item: OkItem | null, repeat: boolean): OkDo {
+  keydown(at: T | null, item: OkItem | null, repeat: boolean, screen: unknown): OkDo {
     const again = repeat || this.down;
     this.down = true;
+    if (!again) this.screen = screen;
+    // A press acts on the screen it went down on alone.
+    if (screen !== this.screen) return 'nothing';
     if (!again) {
       this.press = at !== null && item && item.holds ? { at, held: false } : null;
       if (this.press) return 'nothing';
@@ -75,14 +85,14 @@ export class OkPresses<T> {
     return 'enter';
   }
 
-  /** The keyup of OK, on `at`: the OK of an item with a hold, let go
-   *  before it was held and where the focus still is on it. */
-  keyup(at: T | null): OkDo {
+  /** The keyup of OK, on `at` on `screen`: the OK of an item with a hold,
+   *  let go before it was held, where the focus still is on it. */
+  keyup(at: T | null, screen: unknown): OkDo {
     this.down = false;
     this.spent = false;
     const press = this.press;
     this.press = null;
-    return press && !press.held && press.at === at ? 'enter' : 'nothing';
+    return press && !press.held && press.at === at && screen === this.screen ? 'enter' : 'nothing';
   }
 
   /** The keys went elsewhere: the press ends without its keyup. */
@@ -90,5 +100,9 @@ export class OkPresses<T> {
     this.down = false;
     this.spent = false;
     this.press = null;
+    this.screen = NO_SCREEN;
   }
 }
+
+/** The screen of no press: no screen is it. */
+const NO_SCREEN = {};

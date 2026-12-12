@@ -54,7 +54,7 @@ is drawn in the nearest heavier one: a semibold heading in JetBrains Mono's
 ## Test
 
 ```sh
-npm test         # node --test src/lib/*.test.ts
+npm test         # node --test src/lib/*.test.ts tools/*.test.js
 ```
 
 `.github/workflows/ci.yml` runs `npm ci`, `npm test` and `npm run build` on

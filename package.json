@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --test src/lib/*.test.ts",
+    "test": "node --test src/lib/*.test.ts tools/*.test.js",
     "preview": "vite preview",
     "test:screens": "playwright test",
     "typecheck:tests": "tsc -p tsconfig.tests.json",

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import legacy from '@vitejs/plugin-legacy';
-import { OLDEST_ENGINE } from './tools/oldest-engine.js';
+import { OLDEST_CHROMIUM, OLDEST_ENGINE } from './tools/oldest-engine.js';
 import legacyLoader from './tools/legacy-loader.js';
 import { resolve } from 'node:path';
 
@@ -31,6 +31,9 @@ export default defineConfig({
   },
   build: {
     target: 'es2018',
+    // The minifier writes the stylesheet for the oldest engine too
+    // (postcss.config.js writes it in that engine's words).
+    cssTarget: `chrome${OLDEST_CHROMIUM}`,
     outDir: 'dist',
     assetsInlineLimit: 0,
   },

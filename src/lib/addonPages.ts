@@ -18,7 +18,8 @@
 //
 // Pure: addonPages.test.ts runs it under node --test.
 
-import type { Card, CardRow, Content, ContentOpen } from './contributionContent.ts';
+import { pageOpenOf, type Card, type CardRow, type Content, type ContentOpen } from './contributionContent.ts';
+import { noticeItemRoute, type Notice } from './notices.ts';
 import { SLOT_LIMITS, findContribution, inSlot, type Contribution, type ListKnown, type Slot } from './contributions.ts';
 import { CANT_REACH_SERVER } from './requests.ts';
 
@@ -82,6 +83,25 @@ export function leadsTo(open: ContentOpen, addon: string, list: readonly Contrib
   if ('item' in open) return titlePath(open.item);
   const page = findContribution(list, addon, open.key);
   return page && page.slot === 'detail' ? pagePath({ addon, key: open.key, values: open.with }) : null;
+}
+
+/** The words a notice that opens a page says where it leads (19.13). */
+export const OPEN_PAGE = 'open page';
+
+/**
+ * The path of the page of its addon's that notice `n` opens (19.5.6), as a
+ * card of that addon opens it (leadsTo): the addon's page for one thing,
+ * with the notice's values, where the person's `list` - of the account
+ * active, on the server connected - names it as one. null where the notice
+ * names none, or one of no shape a page's open has, and where the list
+ * names no such page: switched off, the addon removed, a key of the addon's
+ * own page, and while the list is still asked for or couldn't be read. Its
+ * OK then only reads it. A notice about a title opens the title first.
+ */
+export function noticePage(n: Pick<Notice, 'addon' | 'itemId' | 'open'>, list: readonly Contribution[]): string | null {
+  if (noticeItemRoute(n) !== null) return null;
+  const open = pageOpenOf(n.open);
+  return open ? leadsTo(open, n.addon, list) : null;
 }
 
 /** Where the opens of `addon`'s content lead, by the person's `list`. */

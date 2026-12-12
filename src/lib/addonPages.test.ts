@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  OPEN_PAGE,
   leadsTo,
+  noticePage,
   listFailedSentence,
   moreItemName,
   opensOf,
@@ -120,4 +122,30 @@ test('19.C17: an open that leads nowhere is taken off its card or its row, in ev
   // Where a later stage opens pages, the card keeps its open.
   const all = reachableOpens({ template: 'cards', items: cards }, () => '/somewhere');
   assert.deepEqual(all.template === 'cards' && opens(all.items), [ITEM, PAGE, null]);
+});
+
+// ─── a notice that opens a page (19.5.6) ─────────────────────────────────────
+
+const NOTICE = { addon: 'sample', itemId: '', open: { key: 'title', with: { id: '3', kind: 'movie' } } as unknown };
+
+test("19.C17: a notice opens its addon's page for one thing, with its values, where the person's list names it", () => {
+  assert.equal(noticePage(NOTICE, LIST), '/addon/sample/title?id=3&kind=movie');
+  assert.equal(OPEN_PAGE, 'open page');
+});
+
+test('19.C17: a notice opens no page the list doesn\'t name as a page for one thing of its addon, nor a list not known', () => {
+  assert.equal(noticePage(NOTICE, []), null, 'no list: still asked for, failed, or the server offers none');
+  assert.equal(noticePage(NOTICE, LIST.filter((c) => c.key !== 'title')), null, 'switched off, or the addon removed');
+  assert.equal(noticePage({ ...NOTICE, open: { key: 'discover', with: {} } }, LIST), null, "the addon's own page is no page for one thing");
+  assert.equal(noticePage({ ...NOTICE, addon: 'other' }, LIST), null, "another addon's");
+  assert.equal(noticePage({ ...NOTICE, open: { key: 'gone', with: {} } }, LIST), null);
+});
+
+test('19.C17: a notice about a title opens the title first; an open of no shape a page has is none', () => {
+  assert.equal(noticePage({ ...NOTICE, itemId: 'demo-sintel' }, LIST), null);
+  assert.equal(noticePage({ ...NOTICE, itemId: 'not a valid id!' }, LIST), '/addon/sample/title?id=3&kind=movie', 'an itemId that is none');
+  assert.equal(noticePage({ ...NOTICE, open: null }, LIST), null);
+  assert.equal(noticePage({ ...NOTICE, open: { item: 'demo-sintel' } }, LIST), null, 'a library title is no page');
+  assert.equal(noticePage({ ...NOTICE, open: 'title' }, LIST), null);
+  assert.equal(noticePage({ ...NOTICE, open: { key: 'Title!', with: {} } }, LIST), null);
 });

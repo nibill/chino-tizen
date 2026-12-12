@@ -10,6 +10,9 @@
 //   - a TV cannot show a web page, so a notice's link is never followed —
 //     its text stands alone — and an itemId opens the detail screen, whose
 //     item routes hold a capped viewer to their cap;
+//   - a page of its addon's that it names (`open`, docs/chino, addons in
+//     the apps, 19.5.6) is kept as it came, and read where the person's list
+//     is known (@/lib/addonPages noticePage);
 //   - available false (chino-api had no portal-api to ask) is nothing to
 //     show, not an error.
 //
@@ -32,6 +35,10 @@ export interface Notice {
   link: string;
   /** The catalog item it is about, '' for none. */
   itemId: string;
+  /** The page of its addon's it opens in place of a link, as chino-api
+   *  gave it: read with the person's list (@/lib/addonPages noticePage);
+   *  null for none. */
+  open: unknown;
   /** RFC 3339, UTC. */
   createdAt: string;
   /** null while unread. */
@@ -93,6 +100,7 @@ export function noticeListOf(raw: unknown): NoticeList {
         body: plainText(str(n.body), true),
         link: str(n.link),
         itemId: str(n.itemId),
+        open: n.open === undefined ? null : n.open,
         createdAt: str(n.createdAt),
         readAt: typeof n.readAt === 'string' && n.readAt ? n.readAt : null,
       });

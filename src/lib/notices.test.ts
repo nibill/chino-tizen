@@ -30,6 +30,7 @@ const notice = (over: Partial<Notice> = {}): Notice => ({
   body: 'It is in your library now.',
   link: '',
   itemId: '',
+  open: null,
   createdAt: '2026-10-05T07:58:00Z',
   readAt: null,
   ...over,
@@ -57,6 +58,8 @@ test('a list is read defensively', () => {
   assert.equal(got.notices[1].body, '');
   assert.equal(got.notices[1].readAt, '2026-10-05T07:59:00Z');
   assert.equal(got.notices[1].addonTitle, '');
+  assert.equal(got.notices[0].open, null, 'none named');
+  assert.deepEqual(noticeListOf({ notices: [{ ...notice(), open: { key: 'title', with: { id: '3' } } }], available: true }).notices[0].open, { key: 'title', with: { id: '3' } }, 'kept as it came');
   assert.equal(got.unread, 1);
   assert.deepEqual(noticeListOf({ notices: 'no', available: true }), { notices: [], unread: 0, available: true });
   // An unread count below what is listed unread is not believed.

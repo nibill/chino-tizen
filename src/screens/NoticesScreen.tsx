@@ -19,9 +19,13 @@
 // cannot show a web page, so a notice's link is not followed — its text
 // stands alone. An unread one carries the accent bar.
 //
-// Focus lands on the newest. UP/DOWN walk the list, RIGHT reaches a notice's
-// Delete. ENTER opens a notice: it is read, and one about a title opens that
-// title's detail screen ("Open" says so). Mark All Read shows while any is
+// Focus lands on the newest; back from what a notice opened, on that notice.
+// UP/DOWN walk the list, RIGHT reaches a notice's Delete. ENTER opens a
+// notice: it is read, and one about a title opens that title's detail screen
+// ("Open" says so); else one that names a page of its addon's opens that page
+// in the app ("open page"), where the person's list names it as a page for
+// one thing (docs/chino, addons in the apps, 19.5.6) - one whose page the
+// server no longer offers is only read. Mark All Read shows while any is
 // unread. After a delete focus moves to the next notice's Delete, else the
 // one before, else the bell — a run of deletes is a run of ENTERs. BACK pops
 // the route.
@@ -33,8 +37,11 @@ import { TopBar, NOTICES_BELL_KEY } from '@/components/TopBar';
 import { Spinner } from '@/components/Spinner';
 import { focusKey, useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
-import { back, navigate } from '@/router';
+import { back } from '@/router';
 import { noticesStore, useNotices } from '@/state/notices';
+import { useContributions } from '@/state/contributions';
+import { OPEN_PAGE, noticePage } from '@/lib/addonPages';
+import { keepHere, leftHere, openFrom } from '@/tv/returning';
 import {
   ageText,
   focusAfterRemoval,
@@ -48,6 +55,10 @@ const deleteKey = (id: string): string => `notice-delete:${id}`;
 
 export default function NoticesScreen(): JSX.Element {
   const list = useNotices();
+  // The pages a notice may open: the person's list, as the TV shows it.
+  const { contributions } = useContributions();
+  // Where a notice leads: its title first, else its page; null for nowhere.
+  const leadsTo = (n: Notice): string | null => noticeItemRoute(n) ?? noticePage(n, contributions);
   // The entry's own ask has answered (or not got through): until then, a
   // list not read yet is loading; after, it is nothing to show.
   const [asked, setAsked] = useState(false);
@@ -72,11 +83,17 @@ export default function NoticesScreen(): JSX.Element {
     setNow(Date.now());
   }, [list]);
 
-  // The notice focus lands on: the newest, when the screen first has a list
-  // to show — and only then. One that arrives later, or comes back (a delete
-  // chino-api did not make), takes no focus.
+  // The notice focus lands on: the one that opened what BACK returned from,
+  // else the newest, when the screen first has a list to show — and only
+  // then. One that arrives later, or comes back (a delete chino-api did not
+  // make), takes no focus.
   const landing = useRef<string | null | undefined>(undefined);
-  if (landing.current === undefined && list) landing.current = list.notices[0]?.id ?? null;
+  if (landing.current === undefined && list) {
+    const from = leftHere().focus;
+    const opened = list.notices.find((n) => rowKey(n.id) === from);
+    landing.current = opened ? opened.id : list.notices[0]?.id ?? null;
+    if (from) keepHere({ focus: undefined });
+  }
   const landOn = landing.current;
   useEffect(() => {
     if (landing.current) landing.current = null;
@@ -84,8 +101,8 @@ export default function NoticesScreen(): JSX.Element {
 
   const open = (n: Notice): void => {
     noticesStore.read(n.id);
-    const route = noticeItemRoute(n);
-    if (route) navigate(route);
+    const route = leadsTo(n);
+    if (route) openFrom(route);
   };
 
   const remove = (n: Notice): void => {
@@ -126,6 +143,7 @@ export default function NoticesScreen(): JSX.Element {
                   <NoticeRow
                     key={n.id}
                     notice={n}
+                    leads={noticeItemRoute(n) ? 'Open' : leadsTo(n) ? OPEN_PAGE : null}
                     now={now}
                     autoFocus={n.id === landOn}
                     onOpen={() => open(n)}
@@ -141,16 +159,20 @@ export default function NoticesScreen(): JSX.Element {
   );
 }
 
-/** One notice: a focusable card — whom from · when, the title, the body —
- *  and its Delete to the right. */
+/** One notice: a focusable card — whom from · when, the title, the body,
+ *  and where it leads: "Open" for a title, "open page" for a page of its
+ *  addon's — and its Delete to the right. */
 function NoticeRow({
   notice,
+  leads,
   now,
   autoFocus,
   onOpen,
   onDelete,
 }: {
   notice: Notice;
+  /** The words of where OK leads; null for nowhere. */
+  leads: string | null;
   now: number;
   autoFocus: boolean;
   onOpen: () => void;
@@ -179,9 +201,9 @@ function NoticeRow({
         {notice.body ? (
           <p className="whitespace-pre-line break-words text-lg text-muted">{notice.body}</p>
         ) : null}
-        {noticeItemRoute(notice) ? (
-          <span className="mt-1 inline-flex items-center gap-1 text-base text-accent">
-            Open
+        {leads ? (
+          <span className="mt-1 inline-flex items-center gap-1 text-base text-accent" data-leads="">
+            {leads}
             <ChevronRight className="h-4 w-4" />
           </span>
         ) : null}

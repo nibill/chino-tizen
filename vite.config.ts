@@ -9,15 +9,21 @@ import { resolve } from 'node:path';
 //
 // The oldest TVs the app runs on (Tizen 4.0, 2018) carry Chromium 56, which
 // runs no module script; those of 2019 (Chromium 63) run one but know no
-// `import.meta`. So the app is one classic script for every TV, made by
-// plugin-legacy alone (no module build beside it): Babel writes it in the
-// syntax Chromium 56 reads, and core-js fills in what that engine lacks of
-// what the app uses (Promise.prototype.finally, String.prototype.padStart,
-// queueMicrotask, ...). What core-js doesn't fill in (AbortController,
-// ResizeObserver) the app has to check for where it uses it.
+// `import.meta`. plugin-legacy builds the app twice: today's module script,
+// which an engine that knows `import.meta`, `import()` and async generators
+// runs, and a classic script for the others, which Babel writes in the syntax
+// Chromium 56 reads and core-js fills in with what that engine lacks of what
+// the app uses (Promise.prototype.finally, String.prototype.padStart, ...).
+// The module script gets nothing filled in, so today's engines pay nothing
+// for the old ones; the engines of 2020 and 2021 (Chromium 69 and 76) run it
+// too, so what the app uses has to be there from Chromium 64 on, or be
+// checked for where it is used (AbortController, ResizeObserver,
+// Intl.DisplayNames). From a file:
+// address the build loads the classic script too; the app starts once
+// (src/main.tsx).
 export default defineConfig({
   base: '',
-  plugins: [react(), legacy({ targets: [OLDEST_ENGINE], renderModernChunks: false })],
+  plugins: [react(), legacy({ targets: [OLDEST_ENGINE] })],
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, 'src'),

@@ -668,7 +668,9 @@ export function useFocusable(opts: UseFocusableOptions = {}): UseFocusableResult
         if (optsRef.current.autoFocus) {
           // Defer one microtask so all sibling focusables from the same commit
           // are registered first, and layout has settled for scrollIntoView.
-          queueMicrotask(() => {
+          // A resolved promise rather than queueMicrotask, which the engines
+          // of the TVs of 2018 to 2020 don't have (Chromium 71).
+          void Promise.resolve().then(() => {
             if (elRef.current === el && engine.current() !== el) {
               engine.focus(el, { scroll: optsRef.current.autoFocusScroll !== false });
             }

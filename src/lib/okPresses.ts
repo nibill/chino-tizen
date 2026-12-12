@@ -67,6 +67,7 @@ export class OkPresses<T> {
     // A press acts on the screen it went down on alone.
     if (screen !== this.screen) return 'nothing';
     if (!again) {
+      this.spent = false;
       this.press = at !== null && item && item.holds ? { at, held: false } : null;
       if (this.press) return 'nothing';
       this.spent = item !== null && item.once;

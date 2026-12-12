@@ -7,6 +7,7 @@
 
 import type { ReactNode } from 'react';
 import { useFocusable } from '@/tv/focus';
+import { QUESTION_BUTTON, QUESTION_BUTTON_LOOK } from '@/components/dialogFaces';
 
 interface FocusButtonProps {
   children: ReactNode;
@@ -42,12 +43,10 @@ export function FocusButton({
       disabled={disabled}
       data-focused={focused}
       className={[
-        'flex h-12 items-center justify-center rounded-lg border px-6 text-lg outline-none transition-colors',
+        QUESTION_BUTTON,
         full ? 'w-full' : '',
         disabled ? 'cursor-default opacity-50' : '',
-        variant === 'danger'
-          ? 'border-red bg-red/20 text-red'
-          : 'border-border-2 bg-surface-2 text-text',
+        QUESTION_BUTTON_LOOK[variant],
       ].join(' ')}
     >
       {children}

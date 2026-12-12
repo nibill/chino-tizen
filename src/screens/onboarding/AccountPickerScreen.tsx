@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { authStore, useAuth } from '@/auth/session';
 import type { Account } from '@/auth/types';
 import { AccountAvatar } from '@/components/AccountAvatar';
+import { DIALOG_SCRIM, QUESTION_CARD, QUESTION_TEXT, QUESTION_TITLE } from '@/components/dialogFaces';
 import { FocusButton } from './shared';
 import { useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
@@ -117,13 +118,13 @@ interface ConfirmRemoveDialogProps {
 
 function ConfirmRemoveDialog({ account, onConfirm, onDismiss }: ConfirmRemoveDialogProps): JSX.Element {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-      <div className="flex w-[26rem] flex-col items-center gap-4 rounded-2xl border border-border-2 bg-surface p-6">
+    <div className={`fixed inset-0 flex items-center justify-center ${DIALOG_SCRIM}`}>
+      <div className={`flex flex-col items-center gap-4 ${QUESTION_CARD}`}>
         <AccountAvatar name={account.name} email={account.email} size={8} />
-        <h2 className="text-center text-xl font-semibold text-text">
+        <h2 className={QUESTION_TITLE}>
           Remove {account.name}?
         </h2>
-        <p className="text-center text-sm text-text">
+        <p className={QUESTION_TEXT}>
           You&apos;ll need to sign in again to use this account on this TV.
         </p>
         <div className="flex gap-3">

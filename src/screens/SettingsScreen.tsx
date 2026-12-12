@@ -41,6 +41,7 @@ import {
   describeReportError,
 } from '@/feedback/bugReporter';
 import type { FeedbackResult } from '@/api/types';
+import { DIALOG_SCRIM, MENU_CARD, MENU_HEADING, MENU_LABEL, MENU_ROW, MENU_ROW_FOCUSED } from '@/components/dialogFaces';
 
 // Shared ISO-639-1 choices offered by both language pickers. The leading
 // sentinel differs: subtitles offer "Off" (disable), audio offers "Original"
@@ -456,8 +457,8 @@ function LangPill({
  *  is handled by the parent (which closes the open overlay first). */
 function DialogCard({ children }: { children: React.ReactNode }): JSX.Element {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-      <div className="flex w-[34rem] flex-col gap-1 rounded-2xl border border-border-2 bg-surface py-4">
+    <div className={`fixed inset-0 flex items-center justify-center ${DIALOG_SCRIM}`}>
+      <div className={`flex flex-col gap-1 ${MENU_CARD}`}>
         {children}
       </div>
     </div>
@@ -486,11 +487,9 @@ function DialogRow({
       ref={ref}
       data-focused={focused}
       aria-disabled={disabled}
-      className={`mx-2 flex cursor-default select-none flex-col rounded-lg px-5 py-3 transition-colors ${
-        focused ? 'bg-accent/20' : ''
-      } ${disabled ? 'pointer-events-none opacity-50' : ''}`}
+      className={`${MENU_ROW} ${focused ? MENU_ROW_FOCUSED : ''} ${disabled ? 'pointer-events-none opacity-50' : ''}`}
     >
-      <span className="text-lg text-text">{label}</span>
+      <span className={MENU_LABEL}>{label}</span>
       {sublabel ? <span className="text-base text-muted">{sublabel}</span> : null}
     </div>
   );
@@ -538,7 +537,7 @@ function ReportProblemDialog({ onClose }: { onClose: () => void }): JSX.Element 
 
   return (
     <DialogCard>
-      <p className="px-5 pb-1 text-base font-medium uppercase tracking-wide text-muted">
+      <p className={`${MENU_HEADING} pb-1 uppercase tracking-wide`}>
         Report a problem
       </p>
       <p
@@ -575,7 +574,7 @@ function SwitchAccountDialog({ onClose }: { onClose: () => void }): JSX.Element 
   const { accounts, account } = useAuth();
   return (
     <DialogCard>
-      <p className="px-5 pb-2 text-base font-medium uppercase tracking-wide text-muted">
+      <p className={`${MENU_HEADING} pb-2 uppercase tracking-wide`}>
         Switch account
       </p>
       {accounts.map((a, i) => (

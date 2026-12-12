@@ -42,6 +42,8 @@ import {
 } from '@/feedback/bugReporter';
 import type { FeedbackResult } from '@/api/types';
 import { DIALOG_SCRIM, MENU_CARD, MENU_HEADING, MENU_LABEL, MENU_ROW, MENU_ROW_FOCUSED } from '@/components/dialogFaces';
+import { ADDONS, ADDONS_SENTENCE, addonsGroup, addsText } from '@/lib/serverAdds';
+import { useContributions } from '@/state/contributions';
 
 // Shared ISO-639-1 choices offered by both language pickers. The leading
 // sentinel differs: subtitles offer "Off" (disable), audio offers "Original"
@@ -208,21 +210,27 @@ export default function SettingsScreen(): JSX.Element {
               </RowShell>
             </Section>
 
-            <Section
-              title="Feedback"
-              subtitle="Something not working? File a bug straight to the dev backlog — no typing needed, device and app details ride along automatically."
-            >
-              <RowShell>
-                <span className="flex-1 text-muted">
-                  Pick the closest match to what's going wrong.
-                </span>
-                <ActionButton
-                  label="Report a problem"
-                  icon={<MessageSquareWarning className="h-5 w-5" />}
-                  onEnter={() => setOverlay('report')}
-                />
-              </RowShell>
-            </Section>
+            {/* The last controls, and what the server's addons add after
+                them: it holds nothing to press, so it comes into view with
+                them, and DOWN on them shows the page's end. */}
+            <div data-view-whole="" data-focus-lines="">
+              <Section
+                title="Feedback"
+                subtitle="Something not working? File a bug straight to the dev backlog — no typing needed, device and app details ride along automatically."
+              >
+                <RowShell>
+                  <span className="flex-1 text-muted">
+                    Pick the closest match to what's going wrong.
+                  </span>
+                  <ActionButton
+                    label="Report a problem"
+                    icon={<MessageSquareWarning className="h-5 w-5" />}
+                    onEnter={() => setOverlay('report')}
+                  />
+                </RowShell>
+              </Section>
+              <AddonsGroup />
+            </div>
           </div>
         </div>
       </div>
@@ -233,6 +241,37 @@ export default function SettingsScreen(): JSX.Element {
       {overlay === 'accounts' ? (
         <SwitchAccountDialog onClose={() => setOverlay(null)} />
       ) : null}
+    </div>
+  );
+}
+
+/* ─────────────────────────────  Addons  ─────────────────────────────────── */
+
+/**
+ * What the server's addons add to the app (docs/chino, addons in the apps,
+ * 19.10, figure 19.25): the group **addons**, with 19.13's sentence, last in
+ * settings - where **about** follows once the TV has one (chapter 16) -
+ * there while the person's list names a contribution. Each addon by its name,
+ * what it adds under it ("search · a title's page · pages"), in the order the
+ * list first names them, in settings' own group and rows. It holds nothing
+ * to press; a row is heard as its name, then what it adds.
+ */
+function AddonsGroup(): JSX.Element | null {
+  const rows = addonsGroup(useContributions().contributions);
+  if (!rows) return null;
+  return (
+    <div className="mt-8" data-addons-group="">
+      <Section title={ADDONS} subtitle={ADDONS_SENTENCE}>
+        {rows.map((row) => (
+          <RowShell key={row.addon}>
+            <div className="flex flex-1 flex-col" role="group" aria-label={`${row.name}, ${addsText(row.adds)}`}>
+              {/* The addon's name is the list's plain text, shown as text. */}
+              <span className="font-medium">{row.name}</span>
+              <span className="text-base text-muted">{addsText(row.adds)}</span>
+            </div>
+          </RowShell>
+        ))}
+      </Section>
     </div>
   );
 }

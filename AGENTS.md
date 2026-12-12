@@ -142,9 +142,10 @@ under the screen tests, whose fake server answers it.
   checked on a TV; an engine that doesn't mark repeats is covered, as the
   focus engine counts a keydown without a keyup before it as one.
 - Of what the server's addons add, search has its groups, a title's screen
-  its sections, and the frame an addon's pages behind **more**, with their
-  actions; a notice's page and settings' group **addons** are a later
-  stage's.
+  its sections, the frame an addon's pages behind **more** with their
+  actions, the notices a page a notice opens, and settings the group
+  **addons**: each is driven by the screen tests against recorded answers,
+  and once against the real portal-api and its sample addon by hand.
   A read of a contribution that its place stopped is ignored, not aborted,
   and an older TV engine that knows no cache mode may keep an addon's picture
   in its HTTP cache.

@@ -48,6 +48,9 @@ function action(sent: Sent[], ...answers: (Answer | (() => Promise<Answer>))[]) 
 
 const done = (toast: string): Answer => ({ body: { done: { toast } } });
 
+/** How often `words` stand in a page's accessibility tree (its ARIA snapshot). */
+const heard = (tree: string, words: string): number => tree.split(words).length - 1;
+
 /** The page for one thing with `actions` in place of its own. */
 function detailWith(actions: unknown[]): Answer {
   const a = answerOf('title-sintel');
@@ -142,6 +145,8 @@ test('taken: the toast at the foot of the screen, the page read again with what 
   expect(box!.y + box!.height).toBeGreaterThan(960);
   expect(Math.abs(box!.x + box!.width / 2 - 960)).toBeLessThan(2);
   expect(await said()).toEqual(['Kept Sintel.']);
+  // A screen reader hears the toast from its region alone, not twice.
+  expect(heard(await page.locator('body').ariaSnapshot(), 'Kept Sintel.')).toBe(1);
   // The clock stands still, and with it what moves: nothing to wait for.
   await expect(page).toHaveScreenshot('action-done-toast.png', { clip: UNDER_THE_BAR });
   await page.clock.runFor(5000);
@@ -306,6 +311,8 @@ test("refused: the warning banner under the addon's name, no toast, nothing read
   await expect(banner).toHaveText("That didn't work: Sample addon refused it.");
   await expect(page.locator('[data-toast]')).toHaveCount(0);
   expect(asked(seen, TITLE)).toHaveLength(1);
+  // A screen reader hears the banner from its region alone, not twice.
+  expect(heard(await page.locator('body').ariaSnapshot(), "That didn't work: Sample addon refused it.")).toBe(1);
   await expectFocused(page, 'keep');
   // Under the addon's name, over the page's picture.
   const name = await page.getByText('Sample addon', { exact: true }).boundingBox();

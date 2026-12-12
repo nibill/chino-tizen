@@ -81,7 +81,8 @@ addon installed (`tests/fixtures/recorded/`, recorded for chino-web), and
 `tests/fixtures/remote.ts` sends the remote's keys as real key events (BACK as
 a raw key event with its code, a held key as repeated keydowns);
 `tests/fixtures/oldEngine.ts` hands the page the app's stylesheets without
-what the engines of older TVs don't know. The workflow's `screens` job
+what the engines of older TVs don't know, or takes it out of the page's own;
+`tests/fixtures/screens.ts` opens each screen with something on it. The workflow's `screens` job
 type-checks them (`npm run typecheck:tests`) and runs them on Linux, where the
 goldens are made: one may differ from what is drawn by 20 pixels, fewer than
 the shortest label takes, and a missing one fails. What was drawn is in the
@@ -156,9 +157,12 @@ under the screen tests, whose fake server answers it.
   are (`tsconfig.tests.json`).
 - The screen tests run in a current Chromium, not in a TV's browser engine.
   What an older engine makes of a stylesheet is tested for the addons'
-  templates and the parts of their actions alone. The older engines run
-  Home, the rail and search (`tests/old-engine`), not the other screens or
-  the player, and only as desktop builds of the same version, not a TV's own.
+  templates and the parts of their actions, and for each screen of
+  `tests/fixtures/screens.ts` (`oldEngineScreens.spec.ts`: laid out the same
+  without flex `gap`, `aspect-ratio`, a grid and the selectors Chromium 56
+  doesn't know). The older engines run Home, the rail and search
+  (`tests/old-engine`), not the other screens or the player, and only as
+  desktop builds of the same version, not a TV's own.
 - A held OK: the screen tests send a held key as keydowns, the repeats
   marked as such, and one keyup at its end. That a TV's remote hands the app
   a held OK so, and its keyup at all, is taken from the platform and not

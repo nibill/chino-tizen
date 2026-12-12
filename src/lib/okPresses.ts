@@ -1,0 +1,84 @@
+// What a press of the remote's OK does (docs/chino, addons in the apps,
+// 19.5.3 and 19.7): the focus engine (@/tv/focus) asks this on each keydown
+// and keyup of OK.
+//
+// A TV hands a held key to the app as one keydown, then its keydown again
+// and again, then one keyup. The engine acts on the keydown, so that OK
+// answers at once, and on its repeats as before - except for two kinds of
+// item:
+//
+//   - An item that also has something for a held OK (a list's row with
+//     actions): its OK can't act on the keydown, since a hold can't be told
+//     from a press until the key repeats or is let go. Let go before it
+//     repeats, the press is OK; at its first repeat, the hold - once. What
+//     the press repeats after that does nothing, wherever the focus is; and
+//     such an item acts on no press but one that went down on it, so a key
+//     held on a row's action doesn't open the row the focus comes back to.
+//   - An item that acts once a press (`once`: an action's button, the
+//     question's buttons): the repeats of a held OK don't press it. So a held OK sends an action once, and the question or the
+//     actions it opens are answered by a fresh press only.
+//
+// A keydown is a repeat where the event says so, or where no keyup came
+// since the last keydown: an engine that doesn't mark repeats still marks
+// them here. The window losing the keys (`lost`) ends a press without a
+// keyup.
+//
+// Pure: okPresses.test.ts runs it under node --test.
+
+/** What the focused item offers OK: whether it has something for a held
+ *  OK, and whether it acts once a press. */
+export interface OkItem {
+  holds: boolean;
+  once: boolean;
+}
+
+/** What a key event of OK comes to: the item's OK, its held OK, or
+ *  nothing. */
+export type OkDo = 'enter' | 'hold' | 'nothing';
+
+export class OkPresses<T> {
+  /** OK is down: a keydown came, and no keyup since. */
+  private down = false;
+  /** The press under way: the item it went down on, where that has
+   *  something for a held OK, and whether its hold was done. */
+  private press: { at: T; held: boolean } | null = null;
+
+  /**
+   * A keydown of OK on `at`, which offers `item` (null for nothing focused);
+   * `repeat` where the event says it repeats.
+   */
+  keydown(at: T | null, item: OkItem | null, repeat: boolean): OkDo {
+    const again = repeat || this.down;
+    this.down = true;
+    if (!again) {
+      this.press = at !== null && item && item.holds ? { at, held: false } : null;
+      if (this.press) return 'nothing';
+      return item ? 'enter' : 'nothing';
+    }
+    const press = this.press;
+    if (press) {
+      // A press that went down on an item with a hold: held, it holds once,
+      // where the focus still is on it; its repeats do nothing else.
+      if (press.held || press.at !== at) return 'nothing';
+      press.held = true;
+      return 'hold';
+    }
+    if (!item || item.once || item.holds) return 'nothing';
+    return 'enter';
+  }
+
+  /** The keyup of OK, on `at`: the OK of an item with a hold, let go
+   *  before it was held and where the focus still is on it. */
+  keyup(at: T | null): OkDo {
+    this.down = false;
+    const press = this.press;
+    this.press = null;
+    return press && !press.held && press.at === at ? 'enter' : 'nothing';
+  }
+
+  /** The keys went elsewhere: the press ends without its keyup. */
+  lost(): void {
+    this.down = false;
+    this.press = null;
+  }
+}

@@ -35,6 +35,12 @@
 // comes into view whole with an item in it, and so does what takes no focus
 // right before it (`data-view-with-next`: an addon's facts).
 //
+// OK acts on its keydown, and a held OK on its repeats - except on an item
+// with something for a held OK (`onHold`: a list's row with actions), whose
+// OK waits for the key to repeat or be let go, and on one that acts once a
+// press (`once`: an action's button, the question before it), which a held
+// key's repeats don't press (@/lib/okPresses).
+//
 // What covers the screen - the on-screen keyboard - is a layer: while an
 // element with `data-focus-layer` is in the page, only what is in it takes the
 // focus, whoever asks for it. An arrow at its edge stays in it, and what
@@ -50,6 +56,7 @@ import {
   type ReactNode,
 } from 'react';
 import { nextPlaced, type Placed } from '@/lib/focusLines';
+import { OkPresses } from '@/lib/okPresses';
 import { TVKey } from './keys';
 
 /* ──────────────────────────────  Types  ────────────────────────────────── */
@@ -59,6 +66,10 @@ type Direction = 'left' | 'up' | 'right' | 'down';
 interface Focusable {
   el: HTMLElement;
   onEnter?: () => void;
+  /** What a held OK does; OK then acts on the key's release. */
+  onHold?: () => void;
+  /** Acts on a fresh press only, never on a held key's repeats. */
+  once?: boolean;
   onFocus?: () => void;
   focusKey?: string;
   disabled: boolean;
@@ -78,7 +89,7 @@ interface RemoteSub {
 interface FocusEngine {
   register(f: Focusable): void;
   unregister(el: HTMLElement): void;
-  /** Patch mutable fields (onEnter/onFocus/focusKey/disabled) in place. */
+  /** Patch mutable fields (onEnter/onHold/once/onFocus/focusKey/disabled) in place. */
   update(el: HTMLElement, patch: Partial<Focusable>): void;
   focus(el: HTMLElement | null, opts?: { scroll?: boolean }): void;
   focusKey(key: string): boolean;
@@ -247,6 +258,10 @@ function score(origin: Rect, cand: Rect, dir: Direction): number {
 interface FocusDriver {
   engine: FocusEngine;
   handleKey(e: KeyboardEvent): void;
+  /** A key let go. */
+  handleKeyUp(e: KeyboardEvent): void;
+  /** The keys went elsewhere: a press ends without its keyup. */
+  lostKeys(): void;
 }
 
 /** Build the engine and its keydown driver together so the global key handler
@@ -260,6 +275,22 @@ function createDriver(): FocusDriver {
   const remoteSubs: RemoteSub[] = [];
   let currentEl: HTMLElement | null = null;
   let moves = 0;
+  const ok = new OkPresses<HTMLElement>();
+
+  /** The focused item, as OK sees it: null for nothing, or nothing that
+   *  takes OK. */
+  const okItem = (): Focusable | null => {
+    const entry = currentEl ? registry.get(currentEl) : undefined;
+    return entry && !entry.disabled ? entry : null;
+  };
+
+  /** What OK came to, on the focused item. */
+  const okDoes = (does: 'enter' | 'hold' | 'nothing', entry: Focusable | null, e: KeyboardEvent): void => {
+    const run = does === 'enter' ? entry?.onEnter : does === 'hold' ? entry?.onHold : undefined;
+    // A press that waits for its release is the item's, too.
+    if (entry && (run || entry.onHold)) e.preventDefault();
+    if (run) run();
+  };
 
   const notify = (el: HTMLElement, focused: boolean) => {
     const set = watchers.get(el);
@@ -461,13 +492,9 @@ function createDriver(): FocusDriver {
         if (move('down')) e.preventDefault();
         break;
       case TVKey.ENTER: {
-        if (currentEl) {
-          const entry = registry.get(currentEl);
-          if (entry && !entry.disabled && entry.onEnter) {
-            entry.onEnter();
-            e.preventDefault();
-          }
-        }
+        const entry = okItem();
+        const item = entry ? { holds: !!entry.onHold, once: !!entry.once } : null;
+        okDoes(ok.keydown(entry ? entry.el : null, item, e.repeat === true), entry, e);
         break;
       }
       default:
@@ -475,7 +502,13 @@ function createDriver(): FocusDriver {
     }
   };
 
-  return { engine, handleKey };
+  const handleKeyUp = (e: KeyboardEvent) => {
+    if ((e.keyCode || e.which) !== TVKey.ENTER) return;
+    const entry = okItem();
+    okDoes(ok.keyup(entry ? entry.el : null), entry, e);
+  };
+
+  return { engine, handleKey, handleKeyUp, lostKeys: () => ok.lost() };
 }
 
 /* ──────────────────────────────  Context  ──────────────────────────────── */
@@ -510,11 +543,17 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
   useLayoutEffect(() => {
     activeEngine = driver.engine;
     const onKey = (e: KeyboardEvent) => driver.handleKey(e);
+    const onKeyUp = (e: KeyboardEvent) => driver.handleKeyUp(e);
+    const onLost = () => driver.lostKeys();
     // capture:true so we see the key before any element's own listeners and can
     // claim arrow/enter before the browser's default focus walk runs.
     window.addEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onLost);
     return () => {
       window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onLost);
       if (activeEngine === driver.engine) activeEngine = null;
     };
   }, [driver]);
@@ -526,6 +565,12 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
 
 export interface UseFocusableOptions {
   onEnter?: () => void;
+  /** What a held OK does (a list's row's actions). OK then acts on the
+   *  key's release, where it wasn't held. */
+  onHold?: () => void;
+  /** Acts on a fresh press of OK only: a held key's repeats don't press it
+   *  (an action's button, the question before it). */
+  once?: boolean;
   onFocus?: () => void;
   focusKey?: string;
   autoFocus?: boolean;
@@ -572,6 +617,8 @@ export function useFocusable(opts: UseFocusableOptions = {}): UseFocusableResult
         engine.register({
           el,
           onEnter: optsRef.current.onEnter ? () => optsRef.current.onEnter?.() : undefined,
+          onHold: optsRef.current.onHold ? () => optsRef.current.onHold?.() : undefined,
+          once: !!optsRef.current.once,
           onFocus: optsRef.current.onFocus ? () => optsRef.current.onFocus?.() : undefined,
           focusKey: optsRef.current.focusKey,
           disabled: !!optsRef.current.disabled,
@@ -597,6 +644,8 @@ export function useFocusable(opts: UseFocusableOptions = {}): UseFocusableResult
     if (!el) return;
     engine.update(el, {
       onEnter: opts.onEnter ? () => optsRef.current.onEnter?.() : undefined,
+      onHold: opts.onHold ? () => optsRef.current.onHold?.() : undefined,
+      once: !!opts.once,
       onFocus: opts.onFocus ? () => optsRef.current.onFocus?.() : undefined,
       focusKey: opts.focusKey,
       disabled: !!opts.disabled,

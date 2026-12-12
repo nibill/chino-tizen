@@ -20,7 +20,7 @@
 // "Play" on a series starts the episode in progress, else the next one
 // (@/api/seriesPlay) — never simply the first; the button names it.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { cloneElement, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -378,9 +378,9 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
 
       {/* Content overlaps the lower part of the backdrop. */}
       <div className="relative z-10 px-12 pb-16 pt-[34vh]" data-focus-lines="">
-        <div className="flex gap-10">
+        <div className="flex space-x-10">
           {/* Poster. */}
-          <div className="aspect-[2/3] w-56 shrink-0 overflow-hidden rounded-lg bg-surface shadow-2xl">
+          <div className="h-[21rem] w-56 shrink-0 overflow-hidden rounded-lg bg-surface shadow-2xl">
             {poster ? (
               <img src={poster} alt={item.title} className="h-full w-full object-cover" />
             ) : (
@@ -391,7 +391,7 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
           </div>
 
           {/* Title + meta + actions + description. */}
-          <div className="flex max-w-4xl flex-1 flex-col gap-3">
+          <div className="flex max-w-4xl flex-1 flex-col space-y-3">
             <h1 className="text-5xl font-bold text-white">{item.title}</h1>
             {item.tagline ? (
               <p className="italic text-muted">{item.tagline}</p>
@@ -405,7 +405,7 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
             />
 
             {item.genres && item.genres.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap !-mb-2 !-mr-2 [&>*]:mb-2 [&>*]:mr-2">
                 {item.genres.map((g) => (
                   <span
                     key={g}
@@ -417,8 +417,9 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
               </div>
             ) : null}
 
-            {/* Action row. The screen lands on its first, Play/Resume. */}
-            <div className="mt-2 flex flex-wrap items-center gap-3">
+            {/* Action row. The screen lands on its first, Play/Resume. Its own
+                0.5rem above, beside the column's 0.75rem. */}
+            <div className="!mt-5 flex flex-wrap items-center !-mb-3 !-mr-3 [&>*]:mb-3 [&>*]:mr-3">
               <PrimaryAction
                 label={playLabel}
                 onEnter={() => goPlay(canResume)}
@@ -462,11 +463,11 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
             </div>
 
             {item.description ? (
-              <p className="mt-2 max-w-3xl whitespace-pre-line leading-relaxed text-text">
+              <p className="!mt-5 max-w-3xl whitespace-pre-line leading-relaxed text-text">
                 {item.description}
               </p>
             ) : (
-              <p className="mt-2 italic text-muted">No description available.</p>
+              <p className="!mt-5 italic text-muted">No description available.</p>
             )}
 
             <FooterGrid item={item} />
@@ -508,9 +509,9 @@ function PrimaryAction({
     <div
       ref={ref}
       data-focused={focused}
-      className="inline-flex cursor-default select-none items-center gap-2 rounded-full bg-accent px-6 py-3 text-xl font-semibold text-bg data-[focused=true]:bg-accent"
+      className="inline-flex cursor-default select-none items-center rounded-full bg-accent px-6 py-3 text-xl font-semibold text-bg data-[focused=true]:bg-accent"
     >
-      <Play className="h-5 w-5 fill-current" />
+      <Play className="mr-2 h-5 w-5 fill-current" />
       {label}
     </div>
   );
@@ -530,9 +531,9 @@ function SecondaryAction({
     <div
       ref={ref}
       data-focused={focused}
-      className="inline-flex cursor-default select-none items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-xl font-medium text-white data-[focused=true]:bg-white data-[focused=true]:text-black"
+      className="inline-flex cursor-default select-none items-center rounded-full bg-white/10 px-5 py-3 text-xl font-medium text-white data-[focused=true]:bg-white data-[focused=true]:text-black"
     >
-      {icon}
+      {icon ? cloneElement(icon, { className: `${icon.props.className ?? ''} mr-2` }) : null}
       {label}
     </div>
   );
@@ -591,16 +592,16 @@ function MetaRow({
   if (runtime) parts.push(<span key="r">{runtime}</span>);
   if (rating != null) {
     parts.push(
-      <span key="rt" className="inline-flex items-center gap-1">
-        <Star className="h-4 w-4 fill-accent text-accent" />
+      <span key="rt" className="inline-flex items-center">
+        <Star className="mr-1 h-4 w-4 fill-accent text-accent" />
         {rating.toFixed(1)}
       </span>,
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-3 text-base text-text">
+    <div className="flex flex-wrap items-center !-mb-3 !-mr-3 [&>*]:mb-3 [&>*]:mr-3 text-base text-text">
       {parts.map((p, i) => (
-        <span key={p.key} className="inline-flex items-center gap-3">
+        <span key={p.key} className="inline-flex items-center space-x-3">
           {i > 0 ? <span className="text-muted">•</span> : null}
           {p}
         </span>
@@ -630,7 +631,7 @@ function FooterGrid({ item }: { item: Item }): JSX.Element | null {
       : '';
   if (!subtitleLabel && !analyzedLabel) return null;
   return (
-    <div className="mt-4 flex flex-wrap gap-10 text-base">
+    <div className="!mt-7 flex flex-wrap !-mb-10 !-mr-10 [&>*]:mb-10 [&>*]:mr-10 text-base">
       {subtitleLabel ? <FooterColumn header="Subtitles" value={subtitleLabel} /> : null}
       {analyzedLabel ? <FooterColumn header="Analyzed" value={analyzedLabel} /> : null}
     </div>
@@ -639,7 +640,7 @@ function FooterGrid({ item }: { item: Item }): JSX.Element | null {
 
 function FooterColumn({ header, value }: { header: string; value: string }): JSX.Element {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col space-y-0.5">
       <span className="text-muted">{header}</span>
       <span className="text-text">{value}</span>
     </div>
@@ -657,12 +658,12 @@ function CreditsSection({ cast }: { cast: CastEntry[] }): JSX.Element | null {
   const { actors, crew } = groupCredits(cast);
   if (actors.length === 0 && crew.length === 0) return null;
   return (
-    <section className="mt-12 flex flex-col gap-8">
+    <section className="mt-12 flex flex-col space-y-8">
       {actors.length > 0 ? (
         <div>
           <h2 className="mb-4 text-2xl font-semibold text-white">Starring</h2>
           {/* One rail in billing order; the focus engine scrolls it. */}
-          <div className="flex gap-4 overflow-x-hidden py-2">
+          <div className="flex space-x-4 overflow-x-hidden py-2">
             {actors.map((actor, i) => (
               <ActorCard key={`${actor.person_id ?? actor.name}:${i}`} actor={actor} focusKey={`starring/${i}`} />
             ))}
@@ -671,11 +672,14 @@ function CreditsSection({ cast }: { cast: CastEntry[] }): JSX.Element | null {
       ) : null}
       {crew.length > 0 ? (
         // Each role's names wrap in its column: UP and DOWN keep to it.
-        <div className="grid max-w-6xl grid-cols-3 gap-x-10 gap-y-6" data-focus-columns="">
+        <div
+          className="flex max-w-6xl flex-wrap [&>*:nth-child(3n+2)]:ml-10 [&>*:nth-child(3n+3)]:ml-10 [&>*:nth-child(n+4)]:mt-6"
+          data-focus-columns=""
+        >
           {crew.map((group) => (
-            <div key={group.role} className="min-w-0">
+            <div key={group.role} className="w-[calc((100%-5rem)/3)] min-w-0">
               <div className="mb-2 text-base text-muted">{group.label}</div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap !-mb-2 !-mr-2 [&>*]:mb-2 [&>*]:mr-2">
                 {group.people.map((person, i) => (
                   <CreditName
                     key={`${person.person_id ?? person.name}:${i}`}
@@ -706,7 +710,7 @@ function ActorCard({ actor, focusKey }: { actor: CastEntry; focusKey: string }):
     <div
       ref={ref}
       data-focused={focused}
-      className={`flex w-40 shrink-0 cursor-default select-none flex-col items-center gap-2 p-2 ${
+      className={`flex w-40 shrink-0 cursor-default select-none flex-col items-center space-y-2 p-2 ${
         focused ? 'bg-surface-2' : ''
       }`}
     >
@@ -756,7 +760,7 @@ function EpisodesBlock({
   onToggleEpisodeWatched: (episodeId: string, watched: boolean) => void;
 }): JSX.Element {
   return (
-    <section className="mt-12 flex flex-col gap-4">
+    <section className="mt-12 flex flex-col space-y-4">
       <h2 className="text-2xl font-semibold text-white">Episodes</h2>
       {seasonsInOrder(seasons).map((season, i) => (
         <SeasonSection
@@ -792,7 +796,7 @@ function SeasonSection({
       <div
         ref={ref}
         data-focused={focused}
-        className={`flex cursor-default select-none items-center gap-4 px-5 py-4 ${
+        className={`flex cursor-default select-none items-center space-x-4 px-5 py-4 ${
           focused ? 'bg-border' : ''
         }`}
       >
@@ -842,19 +846,19 @@ function EpisodeRow({
       : null;
   const mins = episode.duration_ms ? Math.round(episode.duration_ms / 60_000) : 0;
   return (
-    <div className="flex items-center gap-4 px-4 py-3">
+    <div className="flex items-center space-x-4 px-4 py-3">
       <div
         ref={ref}
         data-focused={focused}
-        className={`flex flex-1 cursor-default select-none items-center gap-4 rounded-lg p-1 ${
+        className={`flex flex-1 cursor-default select-none items-center space-x-4 rounded-lg p-1 ${
           focused ? 'bg-border' : ''
         }`}
       >
-        <div className="aspect-video w-40 shrink-0 overflow-hidden rounded-md bg-bg">
+        <div className="h-[5.625rem] w-40 shrink-0 overflow-hidden rounded-md bg-bg">
           {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover" /> : null}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col space-y-1">
+          <div className="flex items-center space-x-2">
             {label ? <span className="shrink-0 text-sm font-semibold text-accent">{label}</span> : null}
             <span className="truncate font-medium text-white">{episode.title}</span>
             {mins > 0 ? <span className="shrink-0 text-sm text-muted">{mins}m</span> : null}
@@ -906,7 +910,7 @@ function SimilarSection({
   return (
     <section className="mt-12" data-view-whole="">
       <h2 className="mb-4 text-2xl font-semibold text-white">More like this</h2>
-      <div className="flex gap-4 overflow-x-hidden py-3">
+      <div className="flex space-x-4 overflow-x-hidden py-3">
         {items.map((it) => (
           <SimilarCard key={it.id} item={it} streamToken={streamToken} />
         ))}
@@ -929,7 +933,7 @@ function SimilarCard({ item, streamToken }: { item: Item; streamToken: string })
         focused ? 'scale-105' : ''
       }`}
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2">
+      <div className="relative h-[16.5rem] overflow-hidden rounded-lg bg-surface-2">
         {poster ? (
           <img src={poster} alt={item.title} className="h-full w-full object-cover" loading="lazy" />
         ) : (
@@ -940,7 +944,7 @@ function SimilarCard({ item, streamToken }: { item: Item; streamToken: string })
       </div>
       <div className="p-3">
         <h3 className={CARD_TITLE}>{item.title}</h3>
-        <div className={`mt-1 flex items-center gap-2 ${CARD_LINE}`}>
+        <div className={`mt-1 flex items-center space-x-2 ${CARD_LINE}`}>
           {item.year ? <span>{item.year}</span> : null}
           {item.rating != null ? (
             <>

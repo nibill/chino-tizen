@@ -298,7 +298,7 @@ function SearchField({ value, onEnter }: { value: string; onEnter: () => void })
       ref={ref}
       type="button"
       data-focused={focused}
-      className={`flex h-12 w-full max-w-2xl items-center gap-3 rounded-lg border bg-surface px-4 text-left outline-none transition-colors ${
+      className={`flex h-12 w-full max-w-2xl items-center space-x-3 rounded-lg border bg-surface px-4 text-left outline-none transition-colors ${
         focused ? 'border-accent' : 'border-border-2'
       }`}
     >
@@ -330,11 +330,11 @@ function Results({ query, items, people, streamToken }: ResultsProps): JSX.Eleme
     items.length === 1 ? `1 result for “${query}”` : `${items.length} results for “${query}”`;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col space-y-8">
       {hasPeople ? (
         <section>
           <h2 className="mb-4 text-2xl font-semibold text-text">Cast &amp; crew</h2>
-          <div className="flex gap-4 overflow-x-hidden py-2">
+          <div className="flex space-x-4 overflow-x-hidden py-2">
             {people.map((person) => (
               <PersonChip
                 key={person.id}
@@ -354,9 +354,9 @@ function Results({ query, items, people, streamToken }: ResultsProps): JSX.Eleme
           <p className="text-muted">No matching titles.</p>
         ) : (
           // Grid wraps to fill the content area; the focus engine handles
-          // up/down/left/right between cards geometrically. gap + py give the
+          // up/down/left/right between cards geometrically. 1rem around each and py give the
           // focused card's scale-105 room to grow without clipping.
-          <div className="flex flex-wrap gap-4 py-2">
+          <div className="flex flex-wrap !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4 py-2">
             {items.map((item) => (
               <FocusableCard
                 key={item.id}
@@ -400,7 +400,7 @@ function PersonChip({
     <div
       ref={ref}
       data-focused={focused}
-      className={`flex w-64 shrink-0 cursor-default select-none items-center gap-3 rounded-lg border px-3 py-3 transition-colors ${
+      className={`flex w-64 shrink-0 cursor-default select-none items-center space-x-3 rounded-lg border px-3 py-3 transition-colors ${
         focused ? 'border-accent bg-surface-2' : 'border-border-2 bg-surface'
       }`}
     >

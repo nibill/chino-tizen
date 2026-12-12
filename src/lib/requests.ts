@@ -50,8 +50,42 @@ export function failedLine(words: string, error: string | null | undefined): str
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
 /**
+ * A request's stop, held by whoever waits for it: stop() ends the wait - an
+ * action not answered in its time (@/lib/contributionActions) - and the
+ * request is aborted where the engine has an AbortController. What asks
+ * looks at `stopped` before it sends anything more.
+ */
+export class Stop {
+  private ended = false;
+  private readonly told: (() => void)[] = [];
+
+  /** Whether stop() was called. */
+  get stopped(): boolean {
+    return this.ended;
+  }
+
+  stop(): void {
+    this.ended = true;
+    for (const then of this.told.splice(0)) {
+      try {
+        then();
+      } catch {
+        /* an abort that throws stops nothing more */
+      }
+    }
+  }
+
+  /** Runs `then` once it is stopped: at once, where it is. */
+  onStop(then: () => void): void {
+    if (this.ended) then();
+    else this.told.push(then);
+  }
+}
+
+/**
  * fetch(input, init), within the limits above. `doFetch` is for tests; the
- * browser's fetch otherwise. The request's own signal is this function's.
+ * browser's fetch otherwise. The request's own signal is this function's;
+ * `stop` aborts it too.
  * The answer's json(), text(), arrayBuffer() and blob() are held to the read
  * limit; the app reads no answer as form data.
  */
@@ -59,10 +93,12 @@ export function boundedFetch(
   input: string,
   init: Omit<RequestInit, 'signal'> = {},
   doFetch: Fetch = (i, n) => fetch(i, n),
+  stop?: Stop,
 ): Promise<Response> {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const abort = (): void => ctrl?.abort();
   const answer = doFetch(input, ctrl ? { ...init, signal: ctrl.signal } : init);
+  if (stop) stop.onStop(abort);
   return headersWithin(answer, abort).then((res) => readWithin(res, abort));
 }
 

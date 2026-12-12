@@ -13,8 +13,7 @@ import {
   failedLine,
   HEADERS_LIMIT_MS,
   READ_LIMIT_MS,
-  ServerUnreachableError,
-} from './requests.ts';
+  ServerUnreachableError, Stop } from './requests.ts';
 import { deleteAccount } from './account.ts';
 import { sendSlotAction } from './extensions.ts';
 import { searchCatalog } from './search.ts';
@@ -386,4 +385,21 @@ test('17.C2: userinfo with no answer gives up after 30 seconds, with no name', a
   await settle();
   assert.equal(info.state, 'resolved');
   assert.equal(info.value, null);
+});
+
+test('19.C17: a stop tells what waits on it once, at once where it is stopped already, and a throw among them stops none of the others', () => {
+  const stop = new Stop();
+  const told: string[] = [];
+  stop.onStop(() => told.push('a'));
+  stop.onStop(() => {
+    throw new Error('abort broke');
+  });
+  stop.onStop(() => told.push('b'));
+  assert.equal(stop.stopped, false);
+  stop.stop();
+  stop.stop();
+  assert.equal(stop.stopped, true);
+  assert.deepEqual(told, ['a', 'b']);
+  stop.onStop(() => told.push('late'));
+  assert.deepEqual(told, ['a', 'b', 'late']);
 });

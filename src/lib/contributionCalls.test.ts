@@ -11,7 +11,7 @@ import {
   loadPicture,
   type AccountBearers,
 } from './contributionCalls.ts';
-import type { Fetch } from './requests.ts';
+import { Stop, type Fetch } from './requests.ts';
 
 // The TV's calls to portal-api's contribution routes (docs/chino, addons in
 // the apps, 19.4.1, change 19.C17), against a fake fetch.
@@ -146,6 +146,93 @@ test('19.C17: a 401 is renewed once for the account asked, and sent again; refus
   const refused = calls([json(403, {})]);
   assert.deepEqual(await refused.c.content('/api/portal/contributions/chino/sample/kept', 'viewer'), { status: 403, body: null });
   assert.deepEqual(refused.renewed, []);
+});
+
+const ACTION = '/api/portal/contributions/chino/sample/title/actions/keep';
+
+test("19.C17: an action is POSTed at its route with its values, the account's bearer, the languages, no cookie and no redirect", async () => {
+  const { c, asked } = calls([json(200, { done: { toast: 'Kept Sintel.' } })]);
+  assert.deepEqual(await c.action(ACTION, '{"id":3}', 'viewer'), { status: 200, body: { done: { toast: 'Kept Sintel.' } } });
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].url, ORIGIN + ACTION);
+  assert.equal(asked[0].init.method, 'POST');
+  assert.equal(asked[0].init.body, '{"id":3}');
+  assert.equal(asked[0].headers['Content-Type'], 'application/json');
+  assert.equal(asked[0].headers.Authorization, 'Bearer token-viewer');
+  assert.equal(asked[0].headers['Accept-Language'], 'de-CH, de;q=0.9');
+  assert.equal(asked[0].init.credentials, 'omit');
+  assert.equal(asked[0].init.redirect, 'manual');
+  // The reads stay GETs without a body.
+  const read = calls([json(200, LIST.body)]);
+  await read.c.list('viewer', null);
+  assert.equal(read.asked[0].init.method, 'GET');
+  assert.equal('body' in read.asked[0].init, false);
+});
+
+test('19.C17: what an action came to: a 2xx with its body, or none it can read; a refusal or a redirect, its status alone', async () => {
+  const { c } = calls([
+    new Response(null, { status: 204 }),
+    new Response('not json', { status: 200 }),
+    json(409, { code: 'addon_refused' }),
+    opaqueRedirect(),
+  ]);
+  assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 204, body: null });
+  assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 200, body: null });
+  assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 409, body: null });
+  assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 0, body: null });
+  // A body that breaks off is an action taken without a toast.
+  const broken = new Response(new ReadableStream({ start: (ctl) => ctl.error(new TypeError('reset')) }), { status: 200 });
+  assert.deepEqual(await calls([broken]).c.action(ACTION, '{}', 'viewer'), { status: 200, body: null });
+});
+
+test('19.C17: an action refused 401 is renewed once and sent once more, values and all; refused again, never a third time', async () => {
+  const once = calls([json(401, {}), json(200, {})]);
+  assert.equal((await once.c.action(ACTION, '{"id":3}', 'viewer')).status, 200);
+  assert.deepEqual(once.asked.map((a) => [a.init.method, a.init.body, a.headers.Authorization]), [
+    ['POST', '{"id":3}', 'Bearer token-viewer'],
+    ['POST', '{"id":3}', 'Bearer renewed-viewer'],
+  ]);
+  const twice = calls([json(401, {}), json(401, {}), json(200, {})]);
+  assert.deepEqual(await twice.c.action(ACTION, '{}', 'viewer'), { status: 401, body: null });
+  assert.equal(twice.asked.length, 2);
+  assert.deepEqual(twice.renewed, ['viewer']);
+});
+
+test("19.C17: an action whose wait was stopped sends nothing more: not again once renewed, and what is under way is aborted", async () => {
+  // Stopped while the renewal was asked: nothing is sent again.
+  const stop = new Stop();
+  const b = bearers();
+  const renew = b.b.renew;
+  b.b.renew = async (account) => {
+    stop.stop();
+    return renew(account);
+  };
+  const late = calls([json(401, {}), json(200, {})], b);
+  await assert.rejects(late.c.action(ACTION, '{}', 'viewer', stop));
+  assert.equal(late.asked.length, 1);
+  // Stopped before it went: nothing goes.
+  const before = calls([json(200, {})]);
+  await assert.rejects(before.c.action(ACTION, '{}', 'viewer', stop));
+  assert.equal(before.asked.length, 0);
+  // Stopped while it is under way: its signal aborts it.
+  const under = new Stop();
+  let signal: AbortSignal | undefined;
+  const c = contributionCalls({
+    apiBase: () => API,
+    bearers: bearers().b,
+    languages: () => '',
+    fetch: (_url, init) =>
+      new Promise<Response>((_resolve, reject) => {
+        signal = init.signal ?? undefined;
+        signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+      }),
+  });
+  const sent = c.action(ACTION, '{}', 'viewer', under);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(signal?.aborted, false);
+  under.stop();
+  await assert.rejects(sent);
+  assert.equal(signal?.aborted, true);
 });
 
 test('19.C17: where the sign-in service renews nothing, the 401 is the answer: portal-api was reached', async () => {

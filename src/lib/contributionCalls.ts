@@ -1,6 +1,7 @@
 // The TV's calls to portal-api's contribution routes (docs/chino, addons in
 // the apps, 19.4.1), on the connected server's own origin and nowhere else:
-// the list, a contribution's content, and an addon's picture. Each carries
+// the list, a contribution's content, an action, and an addon's picture.
+// Each carries
 // the account it is asked for and goes out with that account's bearer,
 // never in the address; and the TV's languages, which portal-api passes on
 // to the addon.
@@ -10,7 +11,9 @@
 // to an address the TV didn't build. A 401 is renewed once and sent again;
 // refused again, or not renewed, the 401 is the answer and nobody is sent to
 // sign in - portal-api isn't chino-api, and it was reached: a list that shows
-// stays. Whatever goes wrong on the way - the bearer's look-up, the renewal,
+// stays. An action is a POST of its values, sent once, and once more only
+// after its 401 was renewed - never where its wait was stopped meanwhile
+// (a Stop): it isn't sent again once the TV said it wasn't answered. Whatever goes wrong on the way - the bearer's look-up, the renewal,
 // the answer's body - comes back as a rejected promise, never as an exception
 // thrown at the caller. No cookie goes with a call, and none is kept from it.
 //
@@ -25,7 +28,7 @@
 import { CONTRIBUTIONS_LIST_PATH, CONTRIBUTIONS_PATH, type ListAnswer } from './contributions.ts';
 import type { ContentAnswer } from './contributionContent.ts';
 import { serverOrigin } from './extensions.ts';
-import { boundedFetch, type Fetch } from './requests.ts';
+import { boundedFetch, type Fetch, type Stop } from './requests.ts';
 
 /** A character a path of the contribution routes is written in: what
  *  contentPath and the seals write, and nothing that could lead elsewhere. */
@@ -98,6 +101,11 @@ export interface ContributionCalls {
   list(account: string, tag: string | null): Promise<ListAnswer>;
   /** GET a contribution's content at `path` (contentPath) under `account`. */
   content(path: string, account: string): Promise<ContentAnswer>;
+  /** POST an action at `path` (@/lib/contributionActions actionPath) under
+   *  `account`, with `body`, its values as JSON: its status, and for a 2xx
+   *  its body - null where it can't be read. Nothing more is sent once
+   *  `stop` is stopped, and the request under way is aborted. */
+  action(path: string, body: string, account: string, stop?: Stop): Promise<ContentAnswer>;
 }
 
 /** A body as the JSON object every answer of these routes is; null where it
@@ -133,19 +141,29 @@ export function contributionCalls(parts: CallParts): ContributionCalls {
     return h;
   }
 
-  /** `path` sent under `account`, once more with a renewed bearer where it
-   *  was a 401 and the sign-in service renews it. */
-  async function send(path: string, account: string, extra: Record<string, string>): Promise<Response> {
+  /** `path` sent under `account` - a GET, or a POST of `post`'s body -
+   *  once more with a renewed bearer where it was a 401 and the sign-in
+   *  service renews it; nothing where `post`'s stop is stopped. */
+  async function send(
+    path: string,
+    account: string,
+    extra: Record<string, string>,
+    post?: { body: string; stop?: Stop },
+  ): Promise<Response> {
     const url = contributionAddress(parts.apiBase(), path);
     if (!url) throw new Error('not a contribution route of the server');
     const bearer = parts.bearers.bearer(account);
     if (!bearer) throw new Error('no account');
-    const once = (b: string): Promise<Response> =>
-      boundedFetch(
-        url,
-        { method: 'GET', headers: headers(b, extra), credentials: 'omit', redirect: 'manual', cache: 'no-store' },
-        doFetch,
-      );
+    const stop = post ? post.stop : undefined;
+    const once = (b: string): Promise<Response> => {
+      if (stop && stop.stopped) return Promise.reject(new Error('stopped'));
+      const init: RequestInit = { method: 'GET', headers: headers(b, extra), credentials: 'omit', redirect: 'manual', cache: 'no-store' };
+      if (post) {
+        init.method = 'POST';
+        init.body = post.body;
+      }
+      return boundedFetch(url, init, doFetch, stop);
+    };
     const first = await once(bearer);
     if (first.status !== 401) return first;
     const renewed = await parts.bearers.renew(account);
@@ -168,6 +186,19 @@ export function contributionCalls(parts: CallParts): ContributionCalls {
       const status = statusOf(res);
       if (status !== 200) return { status, body: null };
       return { status: 200, body: jsonObjectOf(await res.text()) };
+    },
+    async action(path, body, account, stop) {
+      const res = await send(path, account, { 'Content-Type': 'application/json' }, { body, stop });
+      const status = statusOf(res);
+      if (status < 200 || status > 299) return { status, body: null };
+      // A body that can't be read is an action taken without a toast.
+      let text = '';
+      try {
+        text = await res.text();
+      } catch {
+        text = '';
+      }
+      return { status, body: jsonObjectOf(text) };
     },
   };
 }

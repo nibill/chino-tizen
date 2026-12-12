@@ -56,7 +56,7 @@ export default function KeyboardOverlay({
   const space = (): void => onChange(`${value} `);
 
   return (
-    <div data-focus-layer="" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-bg/95 px-16 py-12">
+    <div data-focus-layer="" className="fixed inset-0 z-50 flex flex-col items-center justify-center space-y-8 bg-bg/95 px-16 py-12">
       {title ? <h2 className="text-2xl font-semibold text-text">{title}</h2> : null}
 
       {/* Value preview — large, room-readable, with a blinking-free caret bar. */}
@@ -70,9 +70,9 @@ export default function KeyboardOverlay({
       </div>
 
       {/* Key grid. Each cell is its own focusable. */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col">
         {ROWS.map((row, rowIdx) => (
-          <div key={rowIdx} className="flex gap-3">
+          <div key={rowIdx} className={`flex space-x-3 ${rowIdx > 0 ? 'mt-3' : ''}`}>
             {row.map((c) => (
               <KeyButton
                 key={c}
@@ -85,7 +85,7 @@ export default function KeyboardOverlay({
         ))}
 
         {/* Control row: space, backspace, done. */}
-        <div className="mt-2 flex gap-3">
+        <div className="mt-5 flex space-x-3">
           <KeyButton label="space" wide icon={<Space size={26} />} onEnter={space} />
           <KeyButton label="delete" wide icon={<Delete size={26} />} onEnter={backspace} />
           <KeyButton

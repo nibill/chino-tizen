@@ -107,27 +107,27 @@ export default function DeviceCodeScreen(): JSX.Element {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-16">
-      <div className="flex flex-col items-center gap-6">
+      <div className="flex flex-col items-center space-y-6">
         <h1 className="text-3xl font-semibold text-text">Sign in</h1>
 
         {state.phase === 'starting' || state.phase === 'done' ? <OnboardingSpinner /> : null}
 
         {state.phase === 'waiting' ? (
-          <div className="flex flex-col items-center gap-5">
+          <div className="flex flex-col items-center space-y-5">
             <p className="text-center text-muted">
               On your phone or computer, open
             </p>
             <p className="text-2xl text-accent">{state.verificationUri}</p>
             <p className="text-center text-muted">and enter this code:</p>
             <CodeChips code={state.userCode} />
-            <p className="mt-2 text-center text-sm text-muted">
+            <p className="!mt-7 text-center text-sm text-muted">
               Waiting for you to sign in…
             </p>
           </div>
         ) : null}
 
         {state.phase === 'error' ? (
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center space-y-4">
             <p className="max-w-xl text-center text-red">{state.message}</p>
             <FocusButton onEnter={() => setAttempt((n) => n + 1)} autoFocus>
               Try again
@@ -143,7 +143,7 @@ export default function DeviceCodeScreen(): JSX.Element {
  *  CodeChips affordance in androidtv DeviceCodeScreen.kt. */
 function CodeChips({ code }: { code: string }): JSX.Element {
   return (
-    <div className="flex gap-2">
+    <div className="flex space-x-2">
       {code.split('').map((c, i) => (
         <div
           key={`${c}-${i}`}

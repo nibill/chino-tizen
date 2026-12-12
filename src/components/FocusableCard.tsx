@@ -68,7 +68,7 @@ export function FocusableCard({
         focused ? 'scale-105' : ''
       }`}
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2">
+      <div className="relative h-[16.5rem] overflow-hidden rounded-lg bg-surface-2">
         {poster ? (
           <img
             src={poster}
@@ -107,14 +107,14 @@ export function FocusableCard({
         {isEpisode &&
         item.season_number != null &&
         item.episode_number != null ? (
-          <div className="mt-1 flex items-center gap-2 truncate text-sm text-muted">
+          <div className="mt-1 flex items-center space-x-2 truncate text-sm text-muted">
             <span className="shrink-0 text-accent">
               S{String(item.season_number).padStart(2, '0')}E
               {String(item.episode_number).padStart(2, '0')}
             </span>
           </div>
         ) : (
-          <div className={`mt-1 flex items-center gap-2 ${CARD_LINE}`}>
+          <div className={`mt-1 flex items-center space-x-2 ${CARD_LINE}`}>
             {item.year ? <span>{item.year}</span> : null}
             {ratingLabel ? (
               <>

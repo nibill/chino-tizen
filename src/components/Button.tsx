@@ -53,13 +53,13 @@ export function Button({
       data-focused={focused}
       aria-disabled={disabled}
       className={[
-        'inline-flex cursor-default select-none items-center justify-center gap-2 rounded-lg px-6 py-3 text-xl font-medium transition-colors',
+        'inline-flex cursor-default select-none items-center justify-center rounded-lg px-6 py-3 text-xl font-medium transition-colors',
         VARIANT[variant],
         disabled ? 'pointer-events-none opacity-50' : '',
         className,
       ].join(' ')}
     >
-      {icon ? <span className="inline-flex shrink-0">{icon}</span> : null}
+      {icon ? <span className={`inline-flex shrink-0 ${children != null && children !== false ? 'mr-2' : ''}`}>{icon}</span> : null}
       {children}
     </div>
   );

@@ -24,7 +24,7 @@
 // focusable so the D-pad walks the chrome; transport + BACK are owned via
 // useRemoteKey so they fire before the focus engine's arrow navigation.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   AudioLines,
@@ -1121,7 +1121,7 @@ function Player({
           countdown runs (web replaces the button with the countdown the same
           way). Any DPAD press cancels it (see the key handler). */}
       {activeSegment && skipCountdown != null ? (
-        <div className="absolute bottom-40 right-14 z-30 flex items-center gap-3 rounded-xl bg-surface/95 px-5 py-4 text-lg shadow-2xl ring-1 ring-border-2">
+        <div className="absolute bottom-40 right-14 z-30 flex items-center space-x-3 rounded-xl bg-surface/95 px-5 py-4 text-lg shadow-2xl ring-1 ring-border-2">
           <SkipForward className="h-5 w-5 text-accent" aria-hidden />
           <span className="text-white">
             Skipping {kindLabel(activeSegment.kind).toLowerCase()} in {skipCountdown}…
@@ -1152,7 +1152,7 @@ function Player({
         style={{ opacity: chromeVisible ? 1 : 0, pointerEvents: chromeVisible ? 'auto' : 'none' }}
       >
         {/* Title + episode badge. */}
-        <div className="mb-5 flex items-center gap-4">
+        <div className="mb-5 flex items-center space-x-4">
           {episodeBadge ? (
             <span className="rounded bg-white/10 px-2 py-1 text-base font-medium tracking-wide text-accent">
               {episodeBadge}
@@ -1176,7 +1176,7 @@ function Player({
         />
 
         {/* Transport + menu button row. */}
-        <div className="mt-5 flex items-center gap-3">
+        <div className="mt-5 flex items-center space-x-3">
           <ControlButton
             label="Back"
             onEnter={() => {
@@ -1417,7 +1417,7 @@ function ScrubBar({
       : '';
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col space-y-2">
       {/* Trickplay preview — sprite-cropped tile pinned above the playhead. */}
       {cue && spriteUrl ? (
         <div
@@ -1489,11 +1489,11 @@ function SkipButton({
       ref={ref}
       data-focused={focused}
       className={[
-        'absolute bottom-40 right-14 z-30 inline-flex cursor-default select-none items-center gap-2 rounded-full px-6 py-3 text-lg font-semibold',
+        'absolute bottom-40 right-14 z-30 inline-flex cursor-default select-none items-center rounded-full px-6 py-3 text-lg font-semibold',
         focused ? 'bg-white text-black' : 'bg-white/15 text-white',
       ].join(' ')}
     >
-      <SkipForward className="h-5 w-5" />
+      <SkipForward className="mr-2 h-5 w-5" />
       Skip {kindLabel(segment.kind)}
     </div>
   );
@@ -1554,7 +1554,7 @@ function MenuRow({
       ref={ref}
       data-focused={focused}
       className={[
-        'flex cursor-default select-none items-center justify-between gap-3 px-5 py-3 text-lg',
+        'flex cursor-default select-none items-center justify-between space-x-3 px-5 py-3 text-lg',
         focused ? 'bg-white text-black' : selected ? 'text-accent' : 'text-white',
       ].join(' ')}
     >
@@ -1586,11 +1586,11 @@ function ErrorScreen({
   });
   const youtube = (online?.site ?? '').toLowerCase().includes('youtube');
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center gap-6 bg-black px-16 text-center">
+    <div className="flex h-screen w-full flex-col items-center justify-center space-y-6 bg-black px-16 text-center">
       <Loader2 className="h-10 w-10 text-red" aria-hidden />
       <p className="text-2xl font-semibold text-white">{title}</p>
       <p className="max-w-2xl text-lg text-muted">{message}</p>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center space-x-4">
         <ErrorAction label="Back" icon={<ArrowLeft className="h-5 w-5" />} onEnter={onBack} autoFocus />
         {onRetry ? (
           <ErrorAction label="Try again" icon={<RotateCw className="h-5 w-5" />} onEnter={onRetry} />
@@ -1631,11 +1631,11 @@ function ErrorAction({
       ref={ref}
       data-focused={focused}
       className={[
-        'inline-flex cursor-default select-none items-center gap-2 rounded-full px-6 py-3 text-xl font-semibold',
+        'inline-flex cursor-default select-none items-center rounded-full px-6 py-3 text-xl font-semibold',
         focused ? 'bg-white text-black' : 'bg-white/15 text-white',
       ].join(' ')}
     >
-      {icon}
+      {icon ? cloneElement(icon, { className: `${icon.props.className ?? ''} mr-2` }) : null}
       {label}
     </div>
   );

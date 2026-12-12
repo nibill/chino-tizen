@@ -98,7 +98,7 @@ export default function PersonScreen(): JSX.Element {
         <div className="flex-1 overflow-y-auto px-10 py-6">
           {state.kind === 'loading' ? <Spinner label="Loading…" fullscreen={false} /> : null}
           {state.kind === 'error' ? (
-            <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+            <div className="flex min-h-[40vh] flex-col items-center justify-center space-y-3 text-center">
               <p className="text-2xl font-semibold text-red">Couldn’t load person</p>
               <p className="text-muted">{state.message}</p>
             </div>
@@ -132,8 +132,8 @@ function PersonView({
   const biography = person.biography?.trim();
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex items-start gap-10">
+    <div className="flex flex-col">
+      <div className="flex items-start space-x-10">
         <PersonAvatar
           name={person.name}
           src={portrait}
@@ -144,9 +144,9 @@ function PersonView({
           <h1 className="text-5xl font-bold text-text">{person.name}</h1>
           <p className="mt-2 text-lg text-muted">{creditLabel(credits)}</p>
           {facts.length > 0 ? (
-            <div className="mt-6 grid grid-cols-3 gap-x-10 gap-y-4 text-lg">
+            <div className="mt-6 flex flex-wrap text-lg [&>*:nth-child(3n+2)]:ml-10 [&>*:nth-child(3n+3)]:ml-10 [&>*:nth-child(n+4)]:mt-4">
               {facts.map((f) => (
-                <div key={f.label} className="min-w-0">
+                <div key={f.label} className="w-[calc((100%-5rem)/3)] min-w-0">
                   <div className="mb-1 text-muted">{f.label}</div>
                   {f.lines.map((line) => (
                     <div key={line} className="break-words text-text">
@@ -167,12 +167,12 @@ function PersonView({
         </div>
       </div>
 
-      <section>
+      <section className="mt-10">
         <h2 className="mb-4 text-2xl font-semibold text-text">Filmography</h2>
         {items.length === 0 ? (
           <p className="text-muted">No titles for {person.name}.</p>
         ) : (
-          <div className="flex flex-wrap gap-4 py-2">
+          <div className="flex flex-wrap !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4 py-2">
             {items.map((item, i) => (
               <FocusableCard
                 key={item.id}
@@ -272,12 +272,12 @@ function ReadMore({ onEnter }: { onEnter: () => void }): JSX.Element {
     <div
       ref={ref}
       data-focused={focused}
-      className={`mt-3 inline-flex cursor-default select-none items-center gap-2 px-4 py-2 text-lg ${
+      className={`mt-3 inline-flex cursor-default select-none items-center px-4 py-2 text-lg ${
         focused ? 'bg-white text-black' : 'bg-white/10 text-accent'
       }`}
     >
       Read more
-      <ChevronDown className="h-5 w-5" />
+      <ChevronDown className="ml-2 h-5 w-5" />
     </div>
   );
 }
@@ -310,7 +310,7 @@ function BiographyOverlay({
   });
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85">
-      <div className="flex max-h-[85vh] w-[64rem] flex-col gap-6 border border-border-2 bg-surface p-10">
+      <div className="flex max-h-[85vh] w-[64rem] flex-col space-y-6 border border-border-2 bg-surface p-10">
         <h2 className="text-3xl font-semibold text-text">{name}</h2>
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto pr-4">
           <p lang={lang || undefined} className="whitespace-pre-line text-xl leading-relaxed text-text">

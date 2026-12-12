@@ -98,8 +98,8 @@ function SlotButtons({ slot, vars = {} }: ExtensionSlotProps): JSX.Element | nul
   };
 
   return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="flex flex-wrap justify-center gap-4">
+    <div className="flex flex-col items-center space-y-5">
+      <div className="flex flex-wrap justify-center !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4">
         {buttons.map((b) => {
           const Icon = SLOT_ICONS[b.icon];
           return (
@@ -130,7 +130,7 @@ function SlotButtons({ slot, vars = {} }: ExtensionSlotProps): JSX.Element | nul
 function LinkAddress({ href, onClose }: { href: string; onClose: () => void }): JSX.Element {
   useRemoteKey(TVKey.BACK, onClose);
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col items-center space-y-2 text-center">
       <p className="text-muted">On your phone or computer, open</p>
       <p className="max-w-4xl break-all text-2xl text-accent">{href}</p>
     </div>

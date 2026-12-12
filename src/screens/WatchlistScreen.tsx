@@ -290,7 +290,7 @@ function ListShelf({
           Save titles with the + button on any movie or show.
         </p>
       ) : (
-        <div className="flex items-stretch gap-4 overflow-x-hidden py-3">
+        <div className="flex items-stretch space-x-4 overflow-x-hidden py-3">
           {shelf.map((item) => (
             <FocusableCard
               key={item.id}
@@ -321,7 +321,7 @@ function ShelfHeader({
     <div
       ref={ref}
       data-focused={focused}
-      className={`inline-flex cursor-default select-none items-center gap-3 rounded-lg px-3 py-2 transition-colors ${
+      className={`inline-flex cursor-default select-none items-center space-x-3 rounded-lg px-3 py-2 transition-colors ${
         focused ? 'bg-surface-2' : ''
       }`}
     >
@@ -346,7 +346,7 @@ function SeeAllCard({ onEnter }: { onEnter: () => void }): JSX.Element {
       }`}
     >
       {/* Match the 2:3 poster aspect so the card lines up with its neighbours. */}
-      <div className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 text-accent">
+      <div className="flex h-[16.5rem] w-full flex-col items-center justify-center space-y-2 text-accent">
         <ArrowLeft className="h-7 w-7 rotate-180" />
         <span className="text-lg font-medium">See all</span>
       </div>
@@ -367,11 +367,11 @@ function NewListChip({
     <div
       ref={ref}
       data-focused={focused}
-      className={`inline-flex cursor-default select-none items-center gap-2 rounded-full border px-5 py-2.5 text-lg transition-colors ${
+      className={`inline-flex cursor-default select-none items-center rounded-full border px-5 py-2.5 text-lg transition-colors ${
         focused ? 'border-accent bg-surface-2 text-accent' : 'border-border-2 bg-surface text-text'
       }`}
     >
-      <Plus className="h-5 w-5" />
+      <Plus className="mr-2 h-5 w-5" />
       New list
     </div>
   );
@@ -399,11 +399,11 @@ function MoreView({
     <div>
       {/* Header row: back · title · count · rename / delete actions. The default
           list can be renamed but never deleted (chino-api rejects it anyway). */}
-      <div className="mb-6 flex items-center gap-4">
+      <div className="mb-6 flex items-center">
         <HeaderAction icon={<ArrowLeft className="h-5 w-5" />} label="Back" autoFocus onEnter={onBack} />
-        <h1 className="text-3xl font-bold text-text">{list.name}</h1>
-        {list.count != null ? <span className="text-xl text-muted">· {list.count}</span> : null}
-        <div className="ml-auto flex items-center gap-3">
+        <h1 className="ml-4 text-3xl font-bold text-text">{list.name}</h1>
+        {list.count != null ? <span className="ml-4 text-xl text-muted">· {list.count}</span> : null}
+        <div className="ml-auto flex items-center space-x-3">
           <HeaderAction icon={<Pencil className="h-5 w-5" />} label="Rename" onEnter={onRename} />
           {!list.is_default ? (
             <HeaderAction
@@ -426,7 +426,7 @@ function MoreView({
         // The MORE grid reuses MediaRow's card so progress/watched badges match
         // the rest of the shell; a wrapping flex track gives the full-grid feel
         // (the focus engine scrolls the focused card into view).
-        <div className="flex flex-wrap gap-4 py-2">
+        <div className="flex flex-wrap !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4 py-2">
           {items.map((item) => (
             <FocusableCard
               key={item.id}
@@ -461,7 +461,7 @@ function HeaderAction({
       ref={ref}
       data-focused={focused}
       aria-label={label}
-      className={`inline-flex cursor-default select-none items-center gap-2 rounded-full px-4 py-2 text-base transition-colors ${
+      className={`inline-flex cursor-default select-none items-center space-x-2 rounded-full px-4 py-2 text-base transition-colors ${
         focused ? 'bg-surface-2' : 'bg-surface'
       } ${danger ? 'text-red' : 'text-text'}`}
     >

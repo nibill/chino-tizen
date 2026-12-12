@@ -11,7 +11,7 @@ interface SpinnerProps {
 
 export function Spinner({ label, fullscreen = true }: SpinnerProps) {
   const ring = (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center space-y-4">
       <div
         className="h-12 w-12 animate-spin rounded-full border-4 border-border-2 border-t-accent"
         role="status"

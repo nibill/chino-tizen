@@ -82,7 +82,7 @@ export function SideRail({ active, activeType }: SideRailProps) {
       </div>
 
       {/* Primary nav — stacked, centred. */}
-      <div className="flex flex-1 flex-col items-center gap-2 px-4 pt-4">
+      <div className="flex flex-1 flex-col items-center space-y-2 px-4 pt-4">
         <RailItem icon={House} label="Home" active={active === 'home'} to="/" focusKey={RAIL_HOME_KEY} />
         <RailItem
           icon={Film}

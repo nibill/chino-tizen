@@ -86,7 +86,7 @@ export default function AddServerScreen({ onCancel, changeServer }: AddServerScr
 
   return (
     <div className="flex min-h-screen items-center justify-center p-16">
-      <div className="flex w-[40rem] flex-col items-center gap-5">
+      <div className="flex w-[40rem] flex-col items-center space-y-5">
         <h1 className="text-3xl font-semibold text-text">
           {changeServer ? 'Change server' : 'Connect to your server'}
         </h1>
@@ -104,7 +104,7 @@ export default function AddServerScreen({ onCancel, changeServer }: AddServerScr
         {error ? <p className="text-center text-red">{error}</p> : null}
 
         {recents.length > 0 ? (
-          <div className="flex w-full flex-col items-start gap-2">
+          <div className="flex w-full flex-col items-start space-y-2">
             <span className="text-sm text-muted">Recent</span>
             {recents.map((r) => (
               <FocusButton

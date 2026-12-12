@@ -248,8 +248,9 @@ export default function BrowseScreen(): JSX.Element {
             <>
               {/* Wrapping poster grid: fixed-width tiles (FocusableCard owns the
                   2:3 footprint) so the engine's geometric walk stays in clean
-                  rows/columns. gap + py give the focused card's scale room. */}
-              <div className="flex flex-wrap gap-4 py-2">
+                  rows/columns. 1rem around each and py give the focused card's scale
+                  room. */}
+              <div className="flex flex-wrap !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4 py-2">
                 {items.map((item, i) => (
                   <FocusableCard
                     key={item.id}
@@ -309,9 +310,9 @@ function FilterRows({
 }: FilterRowsProps): JSX.Element {
   return (
     <div className="mb-8 space-y-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center space-x-3">
         <span className="w-16 shrink-0 text-sm text-muted">Genre</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap !-mb-2 !-mr-2 [&>*]:mb-2 [&>*]:mr-2">
           <Chip
             label="All"
             active={genre == null}
@@ -329,9 +330,9 @@ function FilterRows({
           ))}
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center space-x-3">
         <span className="w-16 shrink-0 text-sm text-muted">Sort</span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap !-mb-2 !-mr-2 [&>*]:mb-2 [&>*]:mr-2">
           {SORTS.map((s) => (
             <Chip
               key={s.key}
@@ -396,7 +397,7 @@ function LoadMore({
       <div
         ref={ref}
         data-focused={focused}
-        className={`inline-flex cursor-default select-none items-center gap-2 rounded-full border px-6 py-2.5 text-base transition-colors ${
+        className={`inline-flex cursor-default select-none items-center space-x-2 rounded-full border px-6 py-2.5 text-base transition-colors ${
           focused ? 'border-accent bg-surface-2 text-accent' : 'border-border-2 bg-surface text-text'
         }`}
       >
@@ -422,7 +423,7 @@ function BrowseMessage({
   isError?: boolean;
 }): JSX.Element {
   return (
-    <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+    <div className="flex min-h-[40vh] flex-col items-center justify-center space-y-3 text-center">
       <p className={`text-2xl font-semibold ${isError ? 'text-red' : 'text-text'}`}>
         {headline}
       </p>

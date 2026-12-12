@@ -473,7 +473,7 @@ function Hero({
         <h1 className="text-5xl font-extrabold leading-tight text-white line-clamp-2">
           {item.title}
         </h1>
-        <div className="mt-3 flex items-center gap-3 text-lg text-white">
+        <div className="mt-3 flex items-center space-x-3 text-lg text-white">
           {item.year ? <span>{item.year}</span> : null}
           {ratingLabel ? (
             <span className="rounded bg-accent px-2 py-0.5 text-sm font-semibold text-white">
@@ -489,34 +489,34 @@ function Hero({
       </div>
 
       {/* Play + More Info — bottom-left, above the pagination dots. */}
-      <div className="absolute bottom-16 left-12 flex items-center gap-4">
+      <div className="absolute bottom-16 left-12 flex items-center space-x-4">
         <button
           ref={play.ref}
           type="button"
           data-focused={play.focused}
-          className={`flex items-center gap-2 rounded-lg px-6 py-3 text-lg font-semibold text-white outline-none transition-colors ${
+          className={`flex items-center rounded-lg px-6 py-3 text-lg font-semibold text-white outline-none transition-colors ${
             play.focused ? 'bg-accent' : 'bg-accent'
           }`}
         >
-          <Play className="h-5 w-5" />
+          <Play className="mr-2 h-5 w-5" />
           Play
         </button>
         <button
           ref={moreInfo.ref}
           type="button"
           data-focused={moreInfo.focused}
-          className={`flex items-center gap-2 rounded-lg px-6 py-3 text-lg font-semibold text-white outline-none transition-colors ${
+          className={`flex items-center rounded-lg px-6 py-3 text-lg font-semibold text-white outline-none transition-colors ${
             moreInfo.focused ? 'bg-white/30' : 'bg-white/20'
           }`}
         >
-          <Info className="h-5 w-5" />
+          <Info className="mr-2 h-5 w-5" />
           More Info
         </button>
       </div>
 
       {/* Pagination dots — bottom-left, below the buttons. Non-interactive. */}
       {count > 1 ? (
-        <div className="absolute bottom-6 left-12 flex items-center gap-1.5">
+        <div className="absolute bottom-6 left-12 flex items-center space-x-1.5">
           {Array.from({ length: count }).map((_, i) => (
             <span
               key={i}

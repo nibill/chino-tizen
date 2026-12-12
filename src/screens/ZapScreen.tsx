@@ -458,12 +458,12 @@ function ChannelInfo({
       : null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-col space-y-3">
+      <div className="flex items-center space-x-4">
         <h1 className="truncate text-5xl font-bold text-white">{item.title}</h1>
         <SaveChip saved={saved} />
       </div>
-      <div className="flex flex-wrap items-center gap-3 text-xl">
+      <div className="flex flex-wrap items-center !-mb-3 !-mr-3 [&>*]:mb-3 [&>*]:mr-3 text-xl">
         {episodeBadge ? (
           <span className="font-medium tracking-wide text-accent">{episodeBadge}</span>
         ) : null}
@@ -478,7 +478,7 @@ function ChannelInfo({
       {item.description ? (
         <p className="line-clamp-3 max-w-3xl text-lg text-text">{item.description}</p>
       ) : null}
-      <div className="mt-1 flex items-center gap-2 text-base text-muted">
+      <div className="!mt-4 flex items-center space-x-2 text-base text-muted">
         {muted ? (
           <VolumeX className="h-5 w-5" aria-hidden />
         ) : (
@@ -502,14 +502,14 @@ function SaveChip({ saved }: { saved: boolean }): JSX.Element {
   return (
     <span
       className={[
-        'inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-medium',
+        'inline-flex items-center rounded-full px-4 py-2 text-base font-medium',
         saved ? 'bg-signal-green/20 text-signal-green' : 'bg-white/10 text-white',
       ].join(' ')}
     >
       {saved ? (
-        <BookmarkCheck className="h-5 w-5" aria-hidden />
+        <BookmarkCheck className="mr-2 h-5 w-5" aria-hidden />
       ) : (
-        <Bookmark className="h-5 w-5" aria-hidden />
+        <Bookmark className="mr-2 h-5 w-5" aria-hidden />
       )}
       {saved ? 'Saved' : 'Save'}
     </span>

@@ -77,13 +77,13 @@ export function TopBar() {
   const avatar = useFocusable({ onEnter: () => navigate('/settings') });
 
   return (
-    <div className="flex h-16 w-full shrink-0 items-center gap-6 border-b border-border-2 bg-bg px-4">
+    <div className="flex h-16 w-full shrink-0 items-center border-b border-border-2 bg-bg px-4">
       {/* Cosmetic search field — ENTER opens /search. Capped width so it reads
           as an input, not a full-width banner (web's max-w-xl). */}
       <div
         ref={search.ref}
         data-focused={search.focused}
-        className={`flex h-11 max-w-xl flex-1 cursor-default items-center gap-3 rounded-lg border bg-surface px-4 transition-colors ${
+        className={`flex h-11 max-w-xl flex-1 cursor-default items-center space-x-3 rounded-lg border bg-surface px-4 transition-colors ${
           search.focused ? 'border-accent' : 'border-border-2'
         }`}
       >
@@ -93,7 +93,7 @@ export function TopBar() {
 
       {/* Right cluster — notices bell + account, at the bar's right end as in
           chino's other apps. */}
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center space-x-4">
         <QuietBoundary>
           <NoticesBell />
         </QuietBoundary>

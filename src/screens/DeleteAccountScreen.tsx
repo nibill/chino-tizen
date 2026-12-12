@@ -86,7 +86,7 @@ export default function DeleteAccountScreen(): JSX.Element {
       aria-labelledby="delete-account-title"
       className="flex min-h-screen items-center justify-center bg-bg px-24 py-16 text-text"
     >
-      <div className="flex w-full max-w-4xl flex-col gap-6">
+      <div className="flex w-full max-w-4xl flex-col space-y-6">
         <h1 id="delete-account-title" className="text-4xl font-bold text-fg">
           Delete Account
         </h1>
@@ -101,10 +101,10 @@ export default function DeleteAccountScreen(): JSX.Element {
           )}{' '}
           on {host || 'this server'}, and with it:
         </p>
-        <ul className="flex flex-col gap-2 pl-2 text-xl">
+        <ul className="flex flex-col space-y-2 pl-2 text-xl">
           {WHAT_GOES.map((line) => (
-            <li key={line} className="flex items-center gap-4">
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 bg-muted" />
+            <li key={line} className="flex items-center">
+              <span aria-hidden="true" className="mr-4 h-2 w-2 shrink-0 bg-muted" />
               {line}
             </li>
           ))}
@@ -116,13 +116,13 @@ export default function DeleteAccountScreen(): JSX.Element {
           {deleting ? 'Deleting your account…' : null}
         </div>
         {answer ? (
-          <div role="alert" className="flex flex-col gap-1">
+          <div role="alert" className="flex flex-col space-y-1">
             <p className="text-xl font-semibold text-red">{accountDeletionTitle(answer)}</p>
             <p className="text-lg">{answer.message}</p>
           </div>
         ) : null}
 
-        <div className="flex items-center gap-4 pt-2">
+        <div className="flex items-center space-x-4 pt-2">
           {/* Remounted (key) once the answer is final, so focus lands on
               Close when Delete Account goes away. */}
           <FocusButton

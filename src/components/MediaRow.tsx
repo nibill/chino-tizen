@@ -36,9 +36,9 @@ export function MediaRow({
   return (
     <div className="mb-8">
       <h2 className={`mb-4 ${ROW_TITLE}`}>{title}</h2>
-      {/* gap-4 + py-3 give the focused card's scale-105 room to grow without
+      {/* 1rem between cards and py-3 give the focused card's scale-105 room to grow without
           clipping; overflow-x-hidden because the focus engine scrolls. */}
-      <div className="flex gap-4 overflow-x-hidden py-3">
+      <div className="flex space-x-4 overflow-x-hidden py-3">
         {items.map((item, i) => (
           <FocusableCard
             key={item.id}

@@ -13,6 +13,8 @@ export interface Screen {
   path: string;
   /** What the screen shows once it is drawn. */
   drawn: (page: Page) => Promise<void>;
+  /** The TV without a server added, or with one and no account signed in. */
+  start?: 'no server' | 'signed out';
 }
 
 const named = (role: string, name: string, n: number) =>
@@ -161,14 +163,30 @@ export const SCREENS: Screen[] = [
       await page.clock.runFor(1000);
       await done(page);
       await expect(page.getByText('Person 3')).toBeVisible();
-      // Done hands the focus to the first of what was found.
+      // Done hands the focus to the first of what was found, which then
+      // wears the focus's border (a render after the focus has moved).
       await expectFocused(page, /Person 1· /);
+      await expect(page.locator('[data-focused="true"]')).toHaveCSS('border-top-color', 'rgb(88, 166, 255)');
     },
   },
   { name: 'the watchlist', answers: LIBRARY, path: '/watchlist', drawn: sees('Show 1') },
   { name: 'notices', answers: LIBRARY, path: '/notices', drawn: sees('Maintenance tonight') },
   { name: 'settings', answers: LIBRARY, path: '/settings', drawn: sees(/sign out/i) },
   { name: 'deleting the account', answers: LIBRARY, path: '/settings/delete-account', drawn: sees(/delete/i) },
+  { name: 'zap', answers: LIBRARY, path: '/zap', drawn: sees(/^Film \d$/) },
+  { name: 'adding a server', answers: {}, path: '/', start: 'no server', drawn: sees('Connect to your server') },
+  {
+    name: 'the sign-in code',
+    answers: {
+      '/api/issuer/device': {
+        body: { device_code: 'device-1', user_code: 'ABCD-EFGH', verification_uri: 'https://example.org/device', expires_in: 600, interval: 5 },
+      },
+      '/api/issuer/token': { status: 400, body: { error: 'authorization_pending' } },
+    },
+    path: '/',
+    start: 'signed out',
+    drawn: sees('ABCD-EFGH'),
+  },
 ];
 
 /** Waits until nothing on the page moves any more: what grows or fades has
@@ -195,6 +213,14 @@ export async function open(context: BrowserContext, page: Page, baseURL: string,
     Math.random = () => 0.5;
   });
   await serve(context, page, baseURL, screen.answers);
+  if (screen.start) {
+    // After the server's seeding, which runs first: what this TV lacks.
+    await page.addInitScript((start) => {
+      if (sessionStorage.getItem('test:start')) return;
+      sessionStorage.setItem('test:start', '1');
+      localStorage.removeItem(start === 'no server' ? 'chino.serverConfig' : 'chino.auth.accounts.v1');
+    }, screen.start);
+  }
   await page.goto(screen.path);
   await screen.drawn(page);
   await settled(page);

@@ -19,11 +19,12 @@
 // to - the list or the content loading, or read again on the way back - the
 // rail's **more** holds it, or Home where **more** isn't on the rail, so that
 // something has the focus at every moment. A focus the person moved
-// meanwhile stays where they moved it.
+// meanwhile stays where they moved it: the content's first, the card it comes
+// back to and "try again" take it only from the rail that held it.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SideRail, RAIL_HOME_KEY, RAIL_MORE_KEY } from '@/components/SideRail';
 import { TopBar } from '@/components/TopBar';
-import { AddonBlocks, AddonFailed, PageShown, useContentPlace } from '@/components/addons/AddonPlace';
+import { AddonBlocks, AddonFailed, PageShown, TRY_AGAIN_KEY, useContentPlace } from '@/components/addons/AddonPlace';
 import { AddonHeading } from '@/components/addons/AddonTemplates';
 import { listFailedSentence, opensOf, pageLookup, reachableOpens, valuesOfRoute } from '@/lib/addonPages';
 import { BLOCKS_AFTER_MS, TV_TIMERS, blocksAfter } from '@/lib/contributionContent';
@@ -62,9 +63,11 @@ export default function AddonPageScreen(): JSX.Element {
   const held = useRef(heldFocus());
   const shows = lookup.kind;
   useLayoutEffect(() => {
-    // The page's own content places the focus once it is drawn; "try again"
-    // takes it as it shows.
+    // The page's own content places the focus once it is drawn. "try again"
+    // takes it as it shows - from the rail that held it, not from where the
+    // person moved it meanwhile.
     if (shows === 'waiting' || shows === 'gone') held.current.hold(RAIL);
+    else if (shows === 'failed' && held.current.mayGive()) focusKey(TRY_AGAIN_KEY);
   }, [shows]);
 
   return (
@@ -78,7 +81,7 @@ export default function AddonPageScreen(): JSX.Element {
           ) : lookup.kind === 'waiting' ? (
             <ListWaited detail={Object.keys(values).length > 0} />
           ) : lookup.kind === 'failed' ? (
-            <AddonFailed reason={listFailedSentence(lookup.status)} onRetry={() => void contributionsStore.read()} />
+            <AddonFailed reason={listFailedSentence(lookup.status)} onRetry={() => void contributionsStore.read()} focusFirst={false} />
           ) : null}
         </main>
       </div>
@@ -119,11 +122,15 @@ function PageOf({
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   // The focus, as the page is drawn: back to the card or the row it was left
-  // from, else the page's first; on the rail while nothing is drawn to take
-  // it. "try again" takes it itself.
+  // from, else the page's first, or "try again" where it couldn't load; on
+  // the rail while nothing is drawn to take it.
   const state = shown.shows;
   useLayoutEffect(() => {
-    if (state === 'failed') return;
+    if (state === 'failed') {
+      // "try again", where the person hasn't moved the focus meanwhile.
+      if (held.mayGive()) focusKey(TRY_AGAIN_KEY);
+      return;
+    }
     if (state !== 'content') {
       held.hold(RAIL);
       return;

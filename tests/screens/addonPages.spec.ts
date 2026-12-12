@@ -230,6 +230,36 @@ test("a list that couldn't be read: couldn't load this page, chapter 17's senten
   expect(asked(seen, '/api/portal/contributions/chino').length).toBe(2);
 });
 
+test('a list that fails once the person moved the focus: try again shows, and the focus stays where they moved it', async ({ context, page, baseURL }) => {
+  const list = held<Answer>();
+  await serve(context, page, baseURL!, pages({ [LIST_PATH]: () => list.promise }));
+  await page.goto('/addon/sample/discover');
+  await expectFocused(page, 'Home');
+  await press(page, 'down');
+  await expectFocused(page, 'Movies');
+  list.resolve({ status: 502, body: {} });
+  await expect(page.locator('[data-state="failed"]')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await focused(page)).toBe('Movies');
+});
+
+for (const [what, moves, lands] of [
+  ['unmoved, try again takes the focus', [], 'try again'],
+  ['the person moved meanwhile: the focus stays where they moved it', ['up'], 'Zap'],
+] as [string, ('up' | 'down')[], string][]) {
+  test(`a page whose own read fails: ${what}`, async ({ context, page, baseURL }) => {
+    const content = held<Answer>();
+    await serve(context, page, baseURL!, pages({ [DISCOVER]: () => content.promise }));
+    await page.goto('/addon/sample/discover');
+    await expectFocused(page, 'more');
+    await press(page, ...moves);
+    content.resolve({ status: 502, body: { error: 'addon_failed' } });
+    await expect(page.locator('[data-state="failed"]')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expectFocused(page, lands);
+  });
+}
+
 for (const [what, more] of [
   ['the list is known without it', { [LIST_PATH]: listOf('find', 'kept') }],
   ['its read answers that it is gone', { [DISCOVER]: { status: 404, body: { error: 'not_found' } } }],

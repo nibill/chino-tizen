@@ -215,9 +215,14 @@ export function AddonEmpty({ sentence }: { sentence: string }) {
   return <StateBlock error={false} title={NOTHING_HERE_YET}>{sentence ? <p className="mt-3 max-w-2xl text-lg text-muted">{sentence}</p> : null}</StateBlock>;
 }
 
-/** "try again", the design system's button, which takes the focus. */
-function TryAgain({ onRetry }: { onRetry: () => void }) {
-  const { ref, focused } = useFocusable({ onEnter: onRetry, autoFocus: true, focusKey: 'addon/try-again' });
+/** The focusKey of a failed page's "try again". */
+export const TRY_AGAIN_KEY = 'addon/try-again';
+
+/** "try again", the design system's button, which takes the focus as it
+ *  shows - where it `autoFocus`es; a screen that places the focus itself
+ *  gives it there (TRY_AGAIN_KEY). */
+function TryAgain({ onRetry, autoFocus }: { onRetry: () => void; autoFocus: boolean }) {
+  const { ref, focused } = useFocusable({ onEnter: onRetry, autoFocus, focusKey: TRY_AGAIN_KEY });
   return (
     <div
       ref={ref}
@@ -232,12 +237,12 @@ function TryAgain({ onRetry }: { onRetry: () => void }) {
 }
 
 /** A page that couldn't load: "couldn't load this page", why, and "try
- *  again" with the focus. */
-export function AddonFailed({ reason, onRetry }: { reason: string; onRetry: () => void }) {
+ *  again", with the focus where `focusFirst` (the default). */
+export function AddonFailed({ reason, onRetry, focusFirst = true }: { reason: string; onRetry: () => void; focusFirst?: boolean }) {
   return (
     <StateBlock error title={COULDNT_LOAD_PAGE}>
       <p className="mt-3 max-w-2xl text-lg text-muted">{reason}</p>
-      <TryAgain onRetry={onRetry} />
+      <TryAgain onRetry={onRetry} autoFocus={focusFirst} />
     </StateBlock>
   );
 }
@@ -317,8 +322,9 @@ export function PageShown({
   shown: Shown;
   retry: () => void;
   onGone?: () => void;
-  /** Whether the content puts the focus where its template's starts, as it is
-   *  drawn (the default); a screen that places the focus itself says no. */
+  /** Whether the content puts the focus where its template's starts, and
+   *  "try again" on itself, as they are drawn (the default); a screen that
+   *  places the focus itself says no. */
   focusFirst?: boolean;
   now: number;
   onOpen?: OnOpen;
@@ -342,7 +348,7 @@ export function PageShown({
     case 'empty':
       return <AddonEmpty sentence={shown.sentence} />;
     case 'failed':
-      return <AddonFailed reason={shown.reason} onRetry={retry} />;
+      return <AddonFailed reason={shown.reason} onRetry={retry} focusFirst={focusFirst} />;
     case 'content':
       return <AddonContent content={shown.content} addonTitle={c.addonTitle} keyPrefix="page" focusFirst={focusFirst} {...rest} />;
   }

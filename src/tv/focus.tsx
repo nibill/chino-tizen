@@ -27,7 +27,8 @@
 //
 // A screen that is read line by line says so on what holds its lines
 // (`data-focus-lines`): in there UP and DOWN go to the next line, never past a
-// short one, and DOWN stays on the last (@/lib/focusLines). In a grid whose
+// short one, and DOWN stays on the last (@/lib/focusLines); from above it,
+// DOWN enters it at its first line only. In a grid whose
 // columns are lines of their own (`data-focus-columns`: the crew's roles, each
 // wrapping in its column) they keep to the column. The last line
 // brings the screen's end into view, with what takes no focus under it. A
@@ -345,6 +346,27 @@ function createDriver(): FocusDriver {
     });
   };
 
+  /** Of `list`, what DOWN may reach from an item outside every part read
+   *  line by line (inside one, DOWN keeps to its lines): such a part
+   *  (`data-focus-lines`) is entered at its first line only, so that an item
+   *  further in, in line with the one left, isn't reached past it (settings'
+   *  addons, under its last controls). No screen has anything under such a
+   *  part, so UP needs no such rule. */
+  const enteredDown = (list: Focusable[]): Focusable[] => {
+    const firstLines = new Map<Element, number>();
+    return list.filter((f) => {
+      const lines = f.el.closest('[data-focus-lines]');
+      if (!lines) return true;
+      let bottom = firstLines.get(lines);
+      if (bottom === undefined) {
+        const boxes = list.filter((g) => lines.contains(g.el)).map((g) => rectOf(g.el));
+        bottom = boxes.reduce((a, b) => (b.top < a.top ? b : a)).bottom;
+        firstLines.set(lines, bottom);
+      }
+      return rectOf(f.el).top < bottom;
+    });
+  };
+
   /** UP or DOWN to the next line of `lines`, which hold what has the focus;
    *  false where there is none. */
   const moveInLines = (lines: Element, list: Focusable[], dir: 'up' | 'down'): boolean => {
@@ -387,7 +409,7 @@ function createDriver(): FocusDriver {
     const origin = rectOf(currentEl);
     let best: HTMLElement | null = null;
     let bestScore = Infinity;
-    for (const f of list) {
+    for (const f of dir === 'down' ? enteredDown(list) : list) {
       if (f.el === currentEl) continue;
       const s = score(origin, rectOf(f.el), dir);
       if (s < bestScore) {

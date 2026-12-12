@@ -211,8 +211,9 @@ export default function SettingsScreen(): JSX.Element {
             </Section>
 
             {/* The last controls, and what the server's addons add after
-                them: it holds nothing to press, so it comes into view with
-                them, and DOWN on them shows the page's end. */}
+                them, read line by line: it comes into view with them; DOWN
+                enters it at the last controls only, walks its rows, and on
+                the last stays there and shows the page's end. */}
             <div data-view-whole="" data-focus-lines="">
               <Section
                 title="Feedback"
@@ -255,6 +256,11 @@ export default function SettingsScreen(): JSX.Element {
  * what it adds under it ("search · a title's page · pages"), in the order the
  * list first names them, in settings' own group and rows. It holds nothing
  * to press; a row is heard as its name, then what it adds.
+ *
+ * Each row takes the focus, and OK on it does nothing: so that DOWN walks
+ * the rows and the TV brings each into view, however many addons a server
+ * has, and what has the focus never leaves the screen. The chapter is
+ * silent on a group taller than the screen; this is the lead's ruling.
  */
 function AddonsGroup(): JSX.Element | null {
   const rows = addonsGroup(useContributions().contributions);
@@ -263,15 +269,33 @@ function AddonsGroup(): JSX.Element | null {
     <div className="mt-8" data-addons-group="">
       <Section title={ADDONS} subtitle={ADDONS_SENTENCE}>
         {rows.map((row) => (
-          <RowShell key={row.addon}>
-            <div className="flex flex-1 flex-col" role="group" aria-label={`${row.name}, ${addsText(row.adds)}`}>
-              {/* The addon's name is the list's plain text, shown as text. */}
-              <span className="font-medium">{row.name}</span>
-              <span className="text-base text-muted">{addsText(row.adds)}</span>
-            </div>
-          </RowShell>
+          <AddonRow key={row.addon} name={row.name} adds={addsText(row.adds)} />
         ))}
       </Section>
+    </div>
+  );
+}
+
+/** An addon's row: a row of settings' (ROW), with nothing for OK. What takes
+ *  the focus is its words, padded as settings' toggle is and ringed as it is
+ *  when focused; the margins keep the row's layout as it is unfocused, and
+ *  the box no wider than the words keeps LEFT and RIGHT from the controls
+ *  above as they were. */
+function AddonRow({ name, adds }: { name: string; adds: string }): JSX.Element {
+  const { ref, focused } = useFocusable({});
+  return (
+    <div className={ROW}>
+      <div
+        ref={ref}
+        data-focused={focused}
+        role="group"
+        aria-label={`${name}, ${adds}`}
+        className={`-mx-4 -my-2.5 inline-flex flex-col px-4 py-2.5 ${focused ? 'ring-2 ring-accent' : ''}`}
+      >
+        {/* The addon's name is the list's plain text, shown as text. */}
+        <span className="font-medium">{name}</span>
+        <span className="text-base text-muted">{adds}</span>
+      </div>
     </div>
   );
 }
@@ -296,12 +320,14 @@ function Section({
   );
 }
 
+/** A row's classes: a flex row with the label block on the left and the
+ *  control(s) on the right. */
+const ROW = 'flex items-center gap-6 px-5 py-4';
+
 /** The common row chrome — a flex row with the label block on the left and the
  *  control(s) on the right. */
 function RowShell({ children }: { children: React.ReactNode }): JSX.Element {
-  return (
-    <div className="flex items-center gap-6 px-5 py-4">{children}</div>
-  );
+  return <div className={ROW}>{children}</div>;
 }
 
 /* ───────────────────────────────  Controls  ─────────────────────────────── */

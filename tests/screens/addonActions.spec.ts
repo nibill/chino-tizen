@@ -222,6 +222,10 @@ test('confirmed, the action is sent once; its button rests with the focus, and o
   await expect(button(page, 'let go')).toHaveAttribute('data-focused', 'true');
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0].body).toBe('{"id":3}');
+  // Resting, it takes no press: no question opens.
+  await press(page, 'ok');
+  await expect(question(page)).toHaveCount(0);
+  await expect(button(page, 'let go')).toHaveAttribute('data-focused', 'true');
   answer.resolve(done('Let go of Sintel.'));
   await expect(page.locator('[data-toast]')).toHaveText('Let go of Sintel.');
   await expectFocused(page, 'keep');

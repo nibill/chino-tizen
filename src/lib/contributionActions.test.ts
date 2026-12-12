@@ -278,7 +278,8 @@ test('19.C17: an action with a question asks it first; cancel sends nothing, con
   assert.equal(sends.length, 1);
   assert.equal(actions.busy(LET_GO), true);
   actions.press(LET_GO);
-  assert.equal(actions.shown().asking, null, 'a resting button asks nothing');
+  actions.confirm();
+  assert.equal(sends.length, 1, 'confirmed again while it is sent: nothing more is sent');
   const changes = page();
   changes.actions.cancel();
   assert.equal(changes.changes(), 0, 'nothing to cancel changes nothing');

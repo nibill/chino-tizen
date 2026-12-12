@@ -318,10 +318,12 @@ export class PageActions {
     return this.sent.has(actionId(action));
   }
 
-  /** A button, or a row's action, pressed: asks first, or sends. Nothing
-   *  while it is sent already, or once the page went. */
+  /** A button, or a row's action, pressed: asks first, or sends - once at a
+   *  time; nothing once the page went. A button that rests takes no press,
+   *  and a row with an action under way opens no actions: what is pressed
+   *  is never under way. */
   press(action: ContentAction): void {
-    if (!this.open || this.busy(action)) return;
+    if (!this.open) return;
     if (questionOf(action)) this.change({ asking: action });
     else this.sendNow(action);
   }

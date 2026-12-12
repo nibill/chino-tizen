@@ -1,9 +1,34 @@
 {
-  "about": "The browser engines of Samsung's TVs by year, as desktop Chromium builds of the same version: the revision is the snapshot of chromium-browser-snapshots/Linux_x64 nearest below that version's branch point. tools/old-engine/fetch.sh fetches one. Chromium 56's browser stops on start on today's Linux (a segmentation fault before it opens a window, whatever its flags), so that revision runs in its content shell: the same Blink and V8, in Chromium's own test shell.",
+  "about": "The browser engines of Samsung's TVs by year, as desktop Chromium builds of the same version: the revision is the snapshot of chromium-browser-snapshots/Linux_x64 nearest below that version's branch point, sha256 that of its zip, and reports what the engine has to report itself as over its DevTools protocol. tools/old-engine/fetch.sh fetches one. Chromium 56's browser stops on start on today's Linux (a segmentation fault before it opens a window, whatever its flags), so that revision runs in its content shell: the same Blink and V8, in Chromium's own test shell, which reports the commit of its revision.",
   "engines": {
-    "56": { "tvs": 2018, "tizen": "4.0", "revision": 433042, "shell": "content_shell" },
-    "63": { "tvs": 2019, "tizen": "5.0", "revision": 508578 },
-    "69": { "tvs": 2020, "tizen": "5.5", "revision": 576753 },
-    "76": { "tvs": 2021, "tizen": "6.0", "revision": 664981 }
+    "56": {
+      "tvs": 2018,
+      "tizen": "4.0",
+      "revision": 433042,
+      "shell": "content_shell",
+      "sha256": "79d8d17d9261bc5c4eb7b34ddf9310cd08cb6345c277a3eb5a3ffae401a09ad2",
+      "reports": "@fa1cd57377dfd8deb6bfd9797c49313ea6a45361"
+    },
+    "63": {
+      "tvs": 2019,
+      "tizen": "5.0",
+      "revision": 508578,
+      "sha256": "da0bbeb0e28b4bc1a92af44f62c996deebcac7ee933d7e7c75582e4d889586b2",
+      "reports": "Chrome/63.0.3239.0"
+    },
+    "69": {
+      "tvs": 2020,
+      "tizen": "5.5",
+      "revision": 576753,
+      "sha256": "d5e70bff740347cdefec5a462632e007a6dfac4c82370d44d0ed51eb13d263c0",
+      "reports": "Chrome/69.0.3497.0"
+    },
+    "76": {
+      "tvs": 2021,
+      "tizen": "6.0",
+      "revision": 664981,
+      "sha256": "b1e30c4dec8a451f8fe10d1f2d3c71e491d0333425f32247fe5c80a0a354303d",
+      "reports": "Chrome/76.0.3809.0"
+    }
   }
 }

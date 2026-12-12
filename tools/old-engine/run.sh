@@ -23,4 +23,5 @@ if [ -z "${DISPLAY:-}" ]; then
   done
 fi
 
-node "$root/tests/old-engine/check.mjs" "$chrome" --out "$root/test-results/old-engine/$version"
+reports=$(node -p "require('$root/tests/old-engine/engines.json').engines['$version'].reports")
+node "$root/tests/old-engine/check.mjs" "$chrome" --expect "$reports" --out "$root/test-results/old-engine/$version"

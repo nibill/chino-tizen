@@ -17,7 +17,7 @@
 //   4. no error reached the page on the way.
 // A picture of each step is written into the folder given with --out.
 //
-// Usage: node tests/old-engine/check.mjs <chrome or content_shell> [--out <dir>]
+// Usage: node tests/old-engine/check.mjs <chrome or content_shell> --expect <what it reports> [--out <dir>]
 // Under Linux without a display, run it with xvfb-run.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,8 +30,12 @@ const args = process.argv.slice(2);
 const chrome = args[0];
 const outAt = args.indexOf('--out');
 const out = outAt >= 0 ? args[outAt + 1] : join(tmpdir(), 'old-engine');
+// What the engine has to report itself as (engines.json's "reports"):
+// anything else is not the engine named, and the check fails.
+const expectAt = args.indexOf('--expect');
+const expected = expectAt >= 0 ? args[expectAt + 1] : '';
 if (!chrome) {
-  console.error('usage: node tests/old-engine/check.mjs <chrome> [--out <dir>]');
+  console.error('usage: node tests/old-engine/check.mjs <chrome> --expect <what it reports> [--out <dir>]');
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
@@ -203,7 +207,8 @@ async function main() {
     const { send } = page;
     const version = await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json();
     // The content shell names no browser, only its Blink's commit.
-    steps.push(`     engine: ${version.Browser || `content shell, Blink ${version['WebKit-Version']}`}`);
+    const engine = version.Browser || `content shell, Blink ${version['WebKit-Version']}`;
+    if (!step('the engine is the one named', !!expected && engine.includes(expected), `${engine}${expected ? '' : ' (no --expect given)'}`)) return;
     await send('Runtime.enable');
     await send('Page.enable');
     // A TV's screen: 1920 × 1080 at one device pixel per CSS pixel.

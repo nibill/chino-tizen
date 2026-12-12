@@ -98,10 +98,17 @@ jobs:
         with:
           name: web-bundle
           path: dist
+      # The engine's files by its revision and the sha256 of its zip, nothing
+      # else of engines.json. A cache saved on main is read by every branch
+      # and pull request (one saved on a branch only by that branch), so the
+      # engines are downloaded again only until main's run has saved them.
+      - name: The engine's cache key
+        id: engine
+        run: node -e "const e=require('./tests/old-engine/engines.json').engines['${{ matrix.engine }}']; console.log('key=old-engine-${{ matrix.engine }}-' + e.revision + '-' + e.sha256.slice(0, 16))" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: .old-engines/${{ matrix.engine }}
-          key: old-engine-${{ matrix.engine }}-${{ hashFiles('tests/old-engine/engines.json') }}
+          key: ${{ steps.engine.outputs.key }}
       - name: The app in Chromium ${{ matrix.engine }}
         run: bash tools/old-engine/run.sh ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4

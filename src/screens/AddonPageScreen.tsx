@@ -194,14 +194,13 @@ function PageOf({
 
   // The content read again after an action, without what had the focus:
   // the page's first takes it, else the rail. A focus the person moved
-  // elsewhere stays there.
+  // elsewhere stays there, and so does the focus the question or a row's
+  // actions hold while they show.
   const content = shown.shows === 'content' ? shown.content : null;
   useLayoutEffect(() => {
-    if (content === null || over || focusedElement() !== null) return;
+    if (content === null || focusedElement() !== null) return;
     if (contentRef.current && focusFirst(contentRef.current)) return;
     held.hold(RAIL);
-    // `over` is read as it is: its own effect gives the focus back.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [content, held]);
 
   // A page for one thing has the banner under its name, in its template;

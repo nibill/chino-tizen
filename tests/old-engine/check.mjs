@@ -263,6 +263,13 @@ async function main() {
     const started = await until(`!!document.querySelector('nav [aria-label="Settings"]')`);
     await picture('1-home');
     if (!step('Home is drawn with its rail', !!started, started ? '' : 'the screen stays blank')) return;
+    // In the app's colours: the rail's background and border, its mark.
+    const colours = await evaluate(`(function () {
+      var nav = getComputedStyle(document.querySelector('nav'));
+      var mark = getComputedStyle(document.querySelector('nav span'));
+      return nav.backgroundColor + ' ' + nav.borderRightColor + ' ' + mark.color;
+    })()`);
+    step('the rail is drawn in the app\'s colours', colours === 'rgb(11, 15, 25) rgb(42, 49, 66) rgb(88, 166, 255)', colours);
 
     // 2. The arrows move the focus: into the rail, and down it; and what has
     // the focus wears the outline.

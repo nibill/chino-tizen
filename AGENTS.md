@@ -20,8 +20,13 @@ npm run build    # tsc --noEmit, then vite build into dist/
 ```
 
 The workflow's `build` job builds with Node 24, and `package-wgt` runs `npm ci`
-and the build on Node 20; `package.json` names no engine. The bundle
-targets ES2018, for the oldest TVs the app supports. The `.wgt` needs the
+and the build on Node 20; `package.json` names no engine. The bundle is
+one classic script, with its stylesheet in it, for Chromium 56, the engine
+of the oldest TVs the app supports (Tizen 4.0, 2018; `tools/oldest-engine.js`):
+`@vitejs/plugin-legacy` alone writes it in that engine's syntax and fills in
+what it lacks of what the app uses, with no module build beside it. What it
+doesn't fill in, such as `AbortController` and `ResizeObserver`, the app
+has to check for where it uses it. The `.wgt` needs the
 Tizen Studio CLI (`tizen`) on the PATH and a security profile with an author
 and a distributor certificate:
 

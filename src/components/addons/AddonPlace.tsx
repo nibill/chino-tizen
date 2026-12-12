@@ -22,6 +22,7 @@ import {
   TV_TIMERS,
   contentPath,
   type Content,
+  type ContentAction,
   type Place,
   type Shown,
 } from '@/lib/contributionContent';
@@ -41,14 +42,15 @@ import {
 /** The text "Loading", as a screen reader hears a page that loads. */
 export const LOADING_NAME = 'Loading';
 
-/** What a place shows of `c` with `values`, and its "try again". Asked when
- *  it opens, again for another account or other values, and stopped when it
- *  goes. */
+/** What a place shows of `c` with `values`, its "try again", and its read
+ *  again after an action, which keeps what shows until it is answered. Asked
+ *  when it opens, again for another account or other values, and stopped
+ *  when it goes. */
 export function useContentPlace(
   c: Pick<Contribution, 'addon' | 'key' | 'template' | 'addonTitle'>,
   place: Place,
   values: Readonly<Record<string, string>>,
-): { shown: Shown; retry: () => void } {
+): { shown: Shown; retry: () => void; readAgain: () => void } {
   const { account } = useAuth();
   const sub = account ? account.sub : null;
   const path = contentPath(c, values);
@@ -73,7 +75,7 @@ export function useContentPlace(
     (listener) => p.subscribe(listener),
     () => p.shown(),
   );
-  return { shown, retry: () => p.retry() };
+  return { shown, retry: () => p.retry(), readAgain: () => p.readAgain() };
 }
 
 /** The picture of a template: the addon's, through AddonPicture. */
@@ -268,7 +270,7 @@ export function AddonContent({
   onOpen?: OnOpen;
   onAction?: OnAction;
   onActions?: OnActions;
-  busy?: string | null;
+  busy?: (action: ContentAction) => boolean;
   focusFirst?: boolean;
   notice?: ReactNode;
 }) {
@@ -330,7 +332,7 @@ export function PageShown({
   onOpen?: OnOpen;
   onAction?: OnAction;
   onActions?: OnActions;
-  busy?: string | null;
+  busy?: (action: ContentAction) => boolean;
   notice?: ReactNode;
 }) {
   const goBack = useRef(onGone);

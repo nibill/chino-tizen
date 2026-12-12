@@ -12,6 +12,11 @@
 // window.accounts chooses or removes an account, as who's watching does, or
 // signs one out and in again at once; window.contributions is the wiring's
 // calls and reads, for an account the test names.
+//
+//   /harness/?part=question|question-danger|row-actions|warning|toasts
+//
+// draws one of the parts of an addon's actions alone, over a page of the
+// app's colour, as a page shows it (@/components/addons/AddonActions).
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@/index.css';
@@ -22,6 +27,8 @@ import type { ContentOpen, Place } from '@/lib/contributionContent';
 import { calls, readFor, useContributions, useContributionsReading } from '@/state/contributions';
 import { AddonContent, PageShown, useContentPlace } from '@/components/addons/AddonPlace';
 import { AddonHeading } from '@/components/addons/AddonTemplates';
+import { AddonQuestion, AddonToaster, AddonWarning, RowActions } from '@/components/addons/AddonActions';
+import type { ContentAction, ListItem } from '@/lib/contributionContent';
 
 const params = new URLSearchParams(window.location.search);
 const ADDON = params.get('addon') ?? 'sample';
@@ -75,6 +82,34 @@ function Harness() {
   );
 }
 
+const LET_GO: ContentAction = { key: 'let-go', label: 'let go', with: { id: 3 }, danger: true, confirm: 'Let go of Sintel? It leaves the titles you kept.' };
+const ROW: ListItem = {
+  title: 'Pioneer One',
+  line: '2010',
+  note: '',
+  picture: '',
+  status: null,
+  time: '',
+  open: null,
+  actions: [LET_GO, { key: 'keep-longer', label: 'keep longer', with: { id: 8 }, danger: false, confirm: '' }],
+};
+
+/** One part of an addon's actions, alone. */
+function Part({ part }: { part: string }) {
+  const nothing = () => undefined;
+  return (
+    <div className="min-h-screen bg-bg px-12 py-8 text-text" data-part={part}>
+      {part === 'question' ? <AddonQuestion action={{ ...LET_GO, danger: false }} onCancel={nothing} onConfirm={nothing} /> : null}
+      {part === 'question-danger' ? <AddonQuestion action={LET_GO} onCancel={nothing} onConfirm={nothing} /> : null}
+      {part === 'row-actions' ? <RowActions item={ROW} onPick={nothing} onClose={nothing} /> : null}
+      {part === 'warning' ? <AddonWarning failure={{ sentence: "That didn't work: Sample addon refused it.", at: 1 }} /> : null}
+      {part === 'toasts' ? <AddonToaster toasts={[{ id: 1, text: 'Kept Sintel.' }, { id: 2, text: 'Let go of Pioneer One.' }]} /> : null}
+    </div>
+  );
+}
+
+const PART = params.get('part');
+
 (window as unknown as { accounts: unknown }).accounts = {
   choose: (sub: string) => authStore.setActive(sub),
   remove: (sub: string) => authStore.remove(sub),
@@ -90,9 +125,7 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <FocusProvider>
-      <AuthProvider>
-        <Harness />
-      </AuthProvider>
+      <AuthProvider>{PART ? <Part part={PART} /> : <Harness />}</AuthProvider>
     </FocusProvider>,
   );
 }

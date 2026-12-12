@@ -21,16 +21,28 @@
 // something has the focus at every moment. A focus the person moved
 // meanwhile stays where they moved it: the content's first, the card it comes
 // back to and "try again" take it only from the rail that held it.
+//
+// The page's actions (19.7, @/components/addons/AddonActions): a page for one
+// thing's buttons, and a list row's actions, which a held OK opens - a row
+// with an action under way opens none. The question before an action and a
+// row's actions stand over the whole screen; once they go, the focus is back
+// on the button or the row that opened them. Where the content read again
+// after an action took away what had the focus - a button the addon put a
+// status in the place of, a row gone - the page's first takes it, else the
+// rail. The warning banner stands under a page for one thing's name, at the
+// head of any other page; the toasts at the screen's foot.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SideRail, RAIL_HOME_KEY, RAIL_MORE_KEY } from '@/components/SideRail';
 import { TopBar } from '@/components/TopBar';
+import { AddonQuestion, AddonToaster, AddonWarning, RowActions, usePageActions } from '@/components/addons/AddonActions';
 import { AddonBlocks, AddonFailed, PageShown, TRY_AGAIN_KEY, useContentPlace } from '@/components/addons/AddonPlace';
-import { AddonHeading } from '@/components/addons/AddonTemplates';
+import { AddonHeading, type OnAction, type OnActions } from '@/components/addons/AddonTemplates';
+import { actionId, questionOf } from '@/lib/contributionActions';
 import { listFailedSentence, opensOf, pageLookup, reachableOpens, valuesOfRoute } from '@/lib/addonPages';
-import { BLOCKS_AFTER_MS, TV_TIMERS, blocksAfter } from '@/lib/contributionContent';
+import { BLOCKS_AFTER_MS, TV_TIMERS, blocksAfter, type ContentAction, type ListItem } from '@/lib/contributionContent';
 import type { Contribution } from '@/lib/contributions';
 import { contributionsStore, useContributions } from '@/state/contributions';
-import { focusFirst, focusKey, useRemoteKey } from '@/tv/focus';
+import { focusFirst, focusKey, focusedElement, useRemoteKey } from '@/tv/focus';
 import { heldFocus, type HeldFocus } from '@/tv/heldFocus';
 import { TVKey } from '@/tv/keys';
 import { keepHere, leftHere, openFrom } from '@/tv/returning';
@@ -111,7 +123,14 @@ function PageOf({
   held: HeldFocus;
   onGone: () => void;
 }): JSX.Element {
-  const { shown, retry } = useContentPlace(c, 'page', values);
+  const { shown, retry, readAgain } = useContentPlace(c, 'page', values);
+  const { actions, shown: acts } = usePageActions(c, values, readAgain);
+  // The row whose actions show; null for none.
+  const [menu, setMenu] = useState<{ item: ListItem; row: string } | null>(null);
+  // Where the focus goes once the row's actions and the question are gone:
+  // the row, or the button that asked.
+  const giveBack = useRef<string | null>(null);
+  const over = menu !== null || acts.asking !== null;
   const { contributions } = useContributions();
   const opens = useMemo(() => opensOf(c.addon, contributions), [c.addon, contributions]);
   const reachable = useMemo(
@@ -120,6 +139,23 @@ function PageOf({
   );
   const now = useMemo(() => Date.now(), [shown]);
   const contentRef = useRef<HTMLDivElement | null>(null);
+
+  const onAction: OnAction = (action) => {
+    if (!actions.busy(action) && questionOf(action)) giveBack.current = `action/${action.key}`;
+    actions.press(action);
+  };
+  // A row with an action under way opens none: its actions rest.
+  const onActions: OnActions = (item, row) => {
+    if (item.actions.some((a) => actions.busy(a))) return;
+    giveBack.current = row;
+    setMenu({ item, row });
+  };
+  // Picked, an action is pressed as a button is; the focus goes back to the
+  // row, past the question too.
+  const pick = (action: ContentAction): void => {
+    setMenu(null);
+    actions.press(action);
+  };
 
   // The focus, as the page is drawn: back to the card or the row it was left
   // from, else the page's first, or "try again" where it couldn't load; on
@@ -143,11 +179,41 @@ function PageOf({
     held.hold(RAIL);
   }, [state, held]);
 
+  // The question or the row's actions gone: the focus back on what opened
+  // them; where the content read again took that away, the page's first,
+  // else the rail.
+  useLayoutEffect(() => {
+    if (over) return;
+    const to = giveBack.current;
+    giveBack.current = null;
+    if (to === null) return;
+    if (focusKey(to)) return;
+    if (contentRef.current && focusFirst(contentRef.current)) return;
+    held.hold(RAIL);
+  }, [over, held]);
+
+  // The content read again after an action, without what had the focus:
+  // the page's first takes it, else the rail. A focus the person moved
+  // elsewhere stays there.
+  const content = shown.shows === 'content' ? shown.content : null;
+  useLayoutEffect(() => {
+    if (content === null || over || focusedElement() !== null) return;
+    if (contentRef.current && focusFirst(contentRef.current)) return;
+    held.hold(RAIL);
+    // `over` is read as it is: its own effect gives the focus back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content, held]);
+
+  // A page for one thing has the banner under its name, in its template;
+  // any other page, and one for one thing not drawn yet, at its head.
+  const within = content !== null && content.template === 'detail';
+  const warning = <AddonWarning failure={acts.failure} />;
   return (
     <div ref={contentRef}>
       {/* A page for one thing is named by what it shows: its template puts
           the addon's name over it. */}
       {c.slot === 'detail' ? null : <AddonHeading page addonTitle={c.addonTitle} title={c.title} />}
+      {within ? null : warning}
       <PageShown
         c={c}
         shown={reachable}
@@ -159,7 +225,14 @@ function PageOf({
           const to = opens(open);
           if (to) openFrom(to);
         }}
+        onAction={onAction}
+        onActions={onActions}
+        busy={(action) => acts.busy.has(actionId(action))}
+        notice={warning}
       />
+      <AddonToaster toasts={acts.toasts} />
+      {menu ? <RowActions item={menu.item} onPick={pick} onClose={() => setMenu(null)} /> : null}
+      {acts.asking ? <AddonQuestion action={acts.asking} onCancel={() => actions.cancel()} onConfirm={() => actions.confirm()} /> : null}
     </div>
   );
 }

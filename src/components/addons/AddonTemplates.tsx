@@ -40,8 +40,9 @@ import {
 export type OnOpen = (open: ContentOpen) => void;
 /** An action pressed, for the slot to run (19.7). */
 export type OnAction = (action: ContentAction) => void;
-/** A list's row whose actions are asked for, for the slot to open. */
-export type OnActions = (item: ListItem) => void;
+/** A list's row whose actions are asked for, for the slot to open: the row,
+ *  and the focusKey of its row, for the focus to come back to. */
+export type OnActions = (item: ListItem, row: string) => void;
 
 /** The dot between the addon's name and the title, and between facts. */
 export const DOT = ' · ';
@@ -322,8 +323,11 @@ export function rowSaid(item: ListItem, ago: string): string {
 /**
  * A list's row, which takes the focus as a whole: its picture, its title,
  * its line and a note under them; its status and how long ago at its end.
- * OK opens what it leads to; a row with actions that leads nowhere opens its
- * actions on OK (the slot's, `onActions`).
+ * OK opens what it leads to; held, OK opens its actions (the slot's,
+ * `onActions`), as it opens a card's menu (19.5.3). A row with actions that
+ * leads nowhere opens them on a short OK too: the person who doesn't know
+ * the held OK still reaches them. A row with actions acts on OK once the key
+ * is let go, as only then a press is told from a hold.
  */
 export function ListRow({
   item,
@@ -343,8 +347,10 @@ export function ListRow({
   picture: (path: string) => ReactNode;
 }) {
   const open = item.open;
-  const onEnter = open && onOpen ? () => onOpen(open) : item.actions.length > 0 && onActions ? () => onActions(item) : undefined;
-  const { ref, focused } = useFocusable({ onEnter, autoFocus, focusKey });
+  const row = focusKey ?? '';
+  const onHold = item.actions.length > 0 && onActions ? () => onActions(item, row) : undefined;
+  const onEnter = open && onOpen ? () => onOpen(open) : onHold;
+  const { ref, focused } = useFocusable({ onEnter, onHold, autoFocus, focusKey });
   const ago = item.time ? agoText(item.time, now) : '';
   return (
     <div
@@ -428,7 +434,7 @@ const LOOK: Record<ButtonLook, string> = {
  * An action as a button on a page for one thing, in the mono face. While it
  * is sent it rests, as the design system's busy button: the spinner before
  * the label, and a press sends nothing (19.7). It keeps the focus while it
- * rests.
+ * rests. It acts on a fresh press of OK: a held OK sends its action once.
  */
 export function AddonActionButton({
   action,
@@ -447,6 +453,7 @@ export function AddonActionButton({
 }) {
   const { ref, focused } = useFocusable({
     onEnter: onAction && !busy ? () => onAction(action) : undefined,
+    once: true,
     autoFocus,
     focusKey,
   });
@@ -503,8 +510,8 @@ export function DetailTemplate({
   now: number;
   onOpen?: OnOpen;
   onAction?: OnAction;
-  /** The key of the action sent now, whose button rests. */
-  busy?: string | null;
+  /** Whether an action is sent now: its button rests. */
+  busy?: (action: ContentAction) => boolean;
   focusFirst?: boolean;
   /** Under the addon's name: the banner of an action that failed. */
   notice?: ReactNode;
@@ -540,7 +547,7 @@ export function DetailTemplate({
                     action={action}
                     look={buttonLook(action, i === 0)}
                     onAction={onAction}
-                    busy={busy === action.key}
+                    busy={busy ? busy(action) : false}
                     autoFocus={focusFirst && i === 0}
                     focusKey={`action/${action.key}`}
                   />

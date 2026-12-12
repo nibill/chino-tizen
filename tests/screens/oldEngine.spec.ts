@@ -97,6 +97,28 @@ for (const drawn of PLACES) {
   });
 }
 
+// The parts of an addon's actions (stage 4): the question, a row's actions,
+// the banner and the toasts. The first two hold the focus.
+for (const part of ['question', 'question-danger', 'row-actions', 'warning', 'toasts']) {
+  test(`the actions' ${part} on an older engine: every box where a new one has it`, async ({ context, page, baseURL }) => {
+    await serve(context, page, baseURL!, addonServer());
+    const drawn = async () => {
+      await page.goto(`/harness/?part=${part}`);
+      await expect(page.locator(`[data-part="${part}"]`)).toBeVisible();
+      if (part === 'question' || part === 'question-danger' || part === 'row-actions') await expect(page.locator('[data-focused="true"]')).toBeVisible();
+      await still(page);
+      return { boxes: await boxes(page), ring: await ring(page) };
+    };
+    const now = await drawn();
+    const sheets = await oldEngine(page);
+    const old = await drawn();
+    expect(sheets()).toBeGreaterThan(0);
+    expect(now.boxes.length).toBeGreaterThan(5);
+    expect(old.boxes).toEqual(now.boxes);
+    expect(old.ring).toEqual(now.ring);
+  });
+}
+
 test("the app's focus shows on an older engine", async ({ context, page, baseURL }) => {
   await serve(context, page, baseURL!, { '/api/config': { body: { features: {} } } });
   await oldEngine(page);

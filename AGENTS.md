@@ -134,10 +134,17 @@ under the screen tests, whose fake server answers it.
   are (`tsconfig.tests.json`).
 - The screen tests run in a current Chromium, not in a TV's browser engine.
   What an older engine makes of a stylesheet is tested for the addons'
-  templates alone, and what it makes of the app's JavaScript not at all.
+  templates and the parts of their actions alone, and what it makes of the
+  app's JavaScript not at all.
+- A held OK: the screen tests send a held key as keydowns, the repeats
+  marked as such, and one keyup at its end. That a TV's remote hands the app
+  a held OK so, and its keyup at all, is taken from the platform and not
+  checked on a TV; an engine that doesn't mark repeats is covered, as the
+  focus engine counts a keydown without a keyup before it as one.
 - Of what the server's addons add, search has its groups, a title's screen
-  its sections, and the frame an addon's pages behind **more**; a page's
-  actions, a notice's page and settings' group **addons** are later stages'.
+  its sections, and the frame an addon's pages behind **more**, with their
+  actions; a notice's page and settings' group **addons** are a later
+  stage's.
   A read of a contribution that its place stopped is ignored, not aborted,
   and an older TV engine that knows no cache mode may keep an addon's picture
   in its HTTP cache.

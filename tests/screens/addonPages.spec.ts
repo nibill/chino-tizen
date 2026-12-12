@@ -243,6 +243,27 @@ test('a list that fails once the person moved the focus: try again shows, and th
   expect(await focused(page)).toBe('Movies');
 });
 
+test('a focus the person moved while the list was asked for stays there while the page is read, and once it is drawn', async ({ context, page, baseURL }) => {
+  const list = held<Answer>();
+  const content = held<Answer>();
+  const seen = await serve(context, page, baseURL!, pages({ [LIST_PATH]: () => list.promise, [DISCOVER]: () => content.promise }));
+  await page.goto('/addon/sample/discover');
+  await expectFocused(page, 'Home');
+  await press(page, 'down');
+  await expectFocused(page, 'Movies');
+  list.resolve(answerOf('list'));
+  // The list is known; the page's own read is under way, and the rail is
+  // not taken back from the person.
+  await expect.poll(() => asked(seen, DISCOVER).length).toBe(1);
+  await expect(rail(page, 'more')).toBeVisible();
+  await still(page);
+  expect(await focused(page)).toBe('Movies');
+  content.resolve(answerOf('discover'));
+  await expect(page.locator('[data-card]').first()).toBeVisible();
+  await still(page);
+  expect(await focused(page)).toBe('Movies');
+});
+
 for (const [what, moves, lands] of [
   ['unmoved, try again takes the focus', [], 'try again'],
   ['the person moved meanwhile: the focus stays where they moved it', ['up'], 'Zap'],
@@ -275,6 +296,17 @@ for (const [what, more] of [
     expect(asked(seen, '/api/portal/contributions/chino').length).toBeGreaterThanOrEqual(2);
   });
 }
+
+test("a page that more opened and that is gone goes back to more, where the app's own navigation left an entry behind it", async ({ context, page, baseURL }) => {
+  const seen = await serve(context, page, baseURL!, pages({ [DISCOVER]: { status: 404, body: { error: 'not_found' } } }));
+  await page.goto('/more');
+  await expectFocused(page, 'discover · Sample addon');
+  await press(page, 'ok');
+  // The page was opened and read, and answered that it is gone.
+  await expect.poll(() => asked(seen, DISCOVER).length).toBe(1);
+  await expect(page).toHaveURL(/\/more$/);
+  await expectFocused(page, 'discover · Sample addon');
+});
 
 for (const [what, more] of [
   ['the list is known without it', { [LIST_PATH]: listOf('find', 'kept') }],

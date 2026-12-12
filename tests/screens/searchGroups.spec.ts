@@ -366,6 +366,40 @@ test('BACK to a card whose group shows once the person moved the focus: it stays
   expect(await focused(page)).toBe(moved);
 });
 
+test("BACK to a card while the library's results and its group are both asked for again: the field has the focus at once, then the first result, then the card", async ({ context, page, baseURL }) => {
+  const searches: Answer[] = [found(films(3))];
+  const library = held<Answer>();
+  const groups: Answer[] = [cardsOf('find-el', 1, () => ({ item: 'film-5' }))];
+  const slow = held<Answer>();
+  await serve(
+    context,
+    page,
+    baseURL!,
+    addonServer({
+      [SEARCH]: () => searches.shift() ?? library.promise,
+      [FIND]: () => groups.shift() ?? slow.promise,
+      ...title({ id: 'film-5', type: 'movie', title: 'Film 5' }),
+    }),
+  );
+  await page.goto('/search?q=el');
+  await expectFocused(page, /^Film 1/);
+  await expect(group(page)).toBeVisible();
+  await press(page, 'down');
+  const card = await focused(page);
+  expect(card).not.toMatch(/^Film 1/);
+  await press(page, 'ok');
+  await expect(page).toHaveURL(/\/detail\/film-5$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/search\?q=el$/);
+  // zaentrum/zaentrum#724: nothing of the results is drawn yet; the field
+  // holds the focus meanwhile.
+  await expectFocused(page, 'el', 'the field');
+  library.resolve(found(films(3)));
+  await expectFocused(page, /^Film 1/);
+  slow.resolve(cardsOf('find-el', 1, () => ({ item: 'film-5' })));
+  await expectFocused(page, card);
+});
+
 test('the focus is given back once: left by the rail after that, search comes back to its first result', async ({ context, page, baseURL }) => {
   await serve(
     context,

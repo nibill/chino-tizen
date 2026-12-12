@@ -1,5 +1,5 @@
 // An addon's actions on the TV (docs/chino, addons in the apps, 19.7, figures
-// 19.19 and 19.20): a button on a page for one thing, an item of a list
+// 19.23 and 19.24): a button on a page for one thing, an item of a list
 // row's actions, which a held OK opens. An action is sent to portal-api
 // alone - POST /api/portal/contributions/chino/{addon}/{key}/actions/{action},
 // with the values of its `with` as its body - with the bearer of the account
@@ -132,7 +132,7 @@ export async function sendAction(
 
 // ─── the words ───────────────────────────────────────────────────────────────
 
-/** The question before an action (figure 19.19, 19.13): its title and its
+/** The question before an action (figure 19.23, 19.13): its title and its
  *  confirming button are the action's label, its sentence the addon's, and
  *  the confirming button is the danger button where the addon marks the
  *  action so, else the emphasized one, after **cancel**. */

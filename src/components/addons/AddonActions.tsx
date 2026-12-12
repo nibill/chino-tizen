@@ -1,5 +1,5 @@
 // An addon's actions on a page of the TV (docs/chino, addons in the apps,
-// 19.7, figures 19.19 and 19.20; @/lib/contributionActions): the page's
+// 19.7, figures 19.23 and 19.24; @/lib/contributionActions): the page's
 // actions, sent for the account active; the question before one, a list
 // row's actions, the toasts at the screen's foot and the warning banner.
 //
@@ -149,7 +149,7 @@ function QuestionButton({
 export const QUESTION_CANCEL_KEY = 'addon/question/cancel';
 
 /**
- * The question before an action (figure 19.19), over the whole screen: titled
+ * The question before an action (figure 19.23), over the whole screen: titled
  * with the action's label, the addon's sentence, then **cancel** and the
  * action again as the confirming button - the danger button where the addon
  * marks the action so, else the emphasized one. On a TV it has no ✕: the
@@ -230,7 +230,7 @@ export function RowActions({ item, onPick, onClose }: { item: ListItem; onPick: 
 }
 
 /**
- * Where an action's toast appears (figure 19.20): the design system's
+ * Where an action's toast appears (figure 19.24): the design system's
  * toaster, at the foot of the screen in its middle, three at the most, the
  * newest last; each leaves by itself after five seconds. Nothing in it takes
  * the focus. Its region is there before the first toast.

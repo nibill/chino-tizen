@@ -35,7 +35,7 @@ import { CheckCheck, ChevronRight, Trash2 } from 'lucide-react';
 import { SideRail } from '@/components/SideRail';
 import { TopBar, NOTICES_BELL_KEY } from '@/components/TopBar';
 import { Spinner } from '@/components/Spinner';
-import { focusKey, useFocusable, useRemoteKey } from '@/tv/focus';
+import { focusKey, focusedElement, useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
 import { back } from '@/router';
 import { noticesStore, useNotices } from '@/state/notices';
@@ -99,6 +99,25 @@ export default function NoticesScreen(): JSX.Element {
     if (landing.current) landing.current = null;
   });
 
+  // The notice that has the focus, or last had it. Where the list read again
+  // drops it and leaves nothing focused - it went while what it opened was
+  // shown - the focus lands as after a delete: on the next notice, else the
+  // one before, else the bell.
+  const focusedNotice = useRef<string | null>(null);
+  const shown = useRef(list);
+  useEffect(() => {
+    const before = shown.current;
+    shown.current = list;
+    const id = focusedNotice.current;
+    if (!before || !list || !id || focusedElement() !== null) return;
+    if (list.notices.some((n) => n.id === id)) return;
+    const i = before.notices.findIndex((n) => n.id === id);
+    if (i < 0) return;
+    const still = (n: Notice): boolean => list.notices.some((m) => m.id === n.id);
+    const next = before.notices.slice(i + 1).find(still) ?? before.notices.slice(0, i).reverse().find(still);
+    focusKey(next ? rowKey(next.id) : NOTICES_BELL_KEY);
+  }, [list]);
+
   const open = (n: Notice): void => {
     noticesStore.read(n.id);
     const route = leadsTo(n);
@@ -148,6 +167,9 @@ export default function NoticesScreen(): JSX.Element {
                     autoFocus={n.id === landOn}
                     onOpen={() => open(n)}
                     onDelete={() => remove(n)}
+                    onFocus={() => {
+                      focusedNotice.current = n.id;
+                    }}
                   />
                 ))}
               </ul>
@@ -169,6 +191,7 @@ function NoticeRow({
   autoFocus,
   onOpen,
   onDelete,
+  onFocus,
 }: {
   notice: Notice;
   /** The words of where OK leads; null for nowhere. */
@@ -177,9 +200,11 @@ function NoticeRow({
   autoFocus: boolean;
   onOpen: () => void;
   onDelete: () => void;
+  /** The notice or its Delete takes the focus. */
+  onFocus: () => void;
 }): JSX.Element {
-  const row = useFocusable({ onEnter: onOpen, autoFocus, focusKey: rowKey(notice.id) });
-  const del = useFocusable({ onEnter: onDelete, focusKey: deleteKey(notice.id) });
+  const row = useFocusable({ onEnter: onOpen, onFocus, autoFocus, focusKey: rowKey(notice.id) });
+  const del = useFocusable({ onEnter: onDelete, onFocus, focusKey: deleteKey(notice.id) });
   const unread = notice.readAt === null;
   const age = ageText(notice.createdAt, now);
   return (
@@ -202,9 +227,9 @@ function NoticeRow({
           <p className="whitespace-pre-line break-words text-lg text-muted">{notice.body}</p>
         ) : null}
         {leads ? (
-          <span className="mt-1 inline-flex items-center gap-1 text-base text-accent" data-leads="">
+          <span className="mt-1 inline-flex items-center text-base text-accent" data-leads="">
             {leads}
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="ml-1 h-4 w-4" />
           </span>
         ) : null}
       </div>

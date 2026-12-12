@@ -126,3 +126,32 @@ test('a held OK on a notice opens its page once, and presses nothing there', asy
   await back(page);
   await expect(page).toHaveURL(/\/notices$/);
 });
+
+for (const [what, from, opens, after, lands] of [
+  ['its page, with others listed: the next notice', 'Sintel, an open film', /\/addon\/sample\/title/, [NOTICES[0], NOTICES[2]], /Sintel is in the library/],
+  ['its title, the last listed: the one before', 'Sintel is in the library', /\/detail\/demo-sintel$/, [NOTICES[0], NOTICES[1]], /Sintel, an open film/],
+  ['its page, and the list is empty: the bell', 'Sintel, an open film', /\/addon\/sample\/title/, [], /otice/],
+] as [string, string, RegExp, unknown[], RegExp][]) {
+  test(`a notice that went while it was open: BACK lands as after a delete, on ${what}`, async ({ context, page, baseURL }) => {
+    const flag = { gone: false };
+    await serve(
+      context,
+      page,
+      baseURL!,
+      notices({
+        '/api/v1/notices': () => ({ body: { available: true, notices: flag.gone ? after : NOTICES, unread: flag.gone ? after.length : NOTICES.length } }),
+      }),
+    );
+    await page.goto('/notices');
+    await expectFocused(page, /A page no longer offered/);
+    for (let i = 0; i < 3 && !(await focused(page)).includes(from); i++) await press(page, 'down');
+    await expectFocused(page, new RegExp(from));
+    await press(page, 'ok');
+    await expect(page).toHaveURL(opens);
+    flag.gone = true;
+    await back(page);
+    await expect(page).toHaveURL(/\/notices$/);
+    await expect(row(page, from)).toHaveCount(0);
+    await expectFocused(page, lands);
+  });
+}

@@ -64,7 +64,9 @@ export class ChinoClient {
   }
 
   private authHeaders(extra?: HeadersInit): Headers {
-    const h = new Headers(extra);
+    // Chromium 56 (the TVs of 2018) takes no `undefined` for the headers to
+    // start from: it throws, and the request is never made.
+    const h = extra ? new Headers(extra) : new Headers();
     const t = this.getToken();
     if (t) h.set('Authorization', `Bearer ${t}`);
     return h;

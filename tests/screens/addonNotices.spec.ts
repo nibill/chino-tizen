@@ -155,3 +155,22 @@ for (const [what, from, opens, after, lands] of [
     await expectFocused(page, lands);
   });
 }
+
+test('back to notices a second time, by another way, the focus is on the newest again, not on the notice that opened a page before', async ({ context, page, baseURL }) => {
+  await serve(context, page, baseURL!, notices());
+  await page.goto('/notices');
+  await expectFocused(page, /A page no longer offered/);
+  await press(page, 'down', 'ok');
+  await expect(page).toHaveURL(/\/addon\/sample\/title/);
+  await back(page);
+  await expect(page).toHaveURL(/\/notices$/);
+  await expectFocused(page, /Sintel, an open film/);
+  // Up to the bar's search, which opens search; and back.
+  for (let i = 0; i < 4 && (await focused(page)) !== 'Search movies, shows…'; i++) await press(page, 'up');
+  await expectFocused(page, 'Search movies, shows…');
+  await press(page, 'ok');
+  await expect(page).toHaveURL(/\/search$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/notices$/);
+  await expectFocused(page, /A page no longer offered/);
+});

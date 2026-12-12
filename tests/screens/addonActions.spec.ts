@@ -683,3 +683,60 @@ test("a press whose keyup went elsewhere is over: the next OK is a fresh press, 
   expect((await counted()).posts).toBe(2);
   expect(sent).toHaveLength(2);
 });
+
+// ─── a held OK after it acted (review of #20) ───────────────────────────────
+
+test('a held OK that sent an action presses nothing the page read again puts the focus on', async ({ context, page, baseURL }) => {
+  const sent: Sent[] = [];
+  const seen = await serve(
+    context,
+    page,
+    baseURL!,
+    pages({
+      // Read again without its actions: the focus goes to the page's first card.
+      [TITLE]: inTurn(answerOf('title-sintel'), detailWith([])),
+      [`${TITLE}/actions/keep`]: action(sent, done('Kept Sintel.')),
+    }),
+  );
+  await page.goto(DETAIL);
+  await expectFocused(page, 'keep');
+  await page.keyboard.down('Enter');
+  await expect.poll(() => asked(seen, TITLE).length).toBe(2);
+  await expectFocused(page, /^Big Buck Bunny/);
+  for (let i = 0; i < 10; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(page.locator('[data-toast]')).toHaveText('Kept Sintel.');
+  expect(await focused(page)).toMatch(/^Big Buck Bunny/);
+  await expect(page).toHaveURL(/\/addon\/sample\/title\?id=3&kind=movie$/);
+  expect(sent).toHaveLength(1);
+});
+
+test("a held OK that picked a row's action presses nothing after it, not the rail the emptied list leaves the focus on", async ({ context, page, baseURL }) => {
+  const sent: Sent[] = [];
+  const keepLonger = { key: 'keep-longer', label: 'keep longer', with: { id: 8 } };
+  await serve(
+    context,
+    page,
+    baseURL!,
+    pages({
+      [KEPT]: inTurn(
+        keptWith((items) => items.slice(0, 1).map((item) => ({ ...item, actions: [keepLonger] }))),
+        answerOf('kept-empty'),
+      ),
+      [`${KEPT}/actions/keep-longer`]: action(sent, done('Kept for longer.')),
+    }),
+  );
+  await page.goto('/addon/sample/kept');
+  await expectFocused(page, ROW);
+  await hold(page, 'ok', 800);
+  await expectFocused(page, 'keep longer');
+  await page.keyboard.down('Enter');
+  await expect(page.getByText('nothing here yet')).toBeVisible();
+  await expectFocused(page, 'more');
+  for (let i = 0; i < 10; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(page.locator('[data-toast]')).toHaveText('Kept for longer.');
+  await expect(page).toHaveURL(/\/addon\/sample\/kept$/);
+  expect(await focused(page)).toBe('more');
+  expect(sent).toHaveLength(1);
+});

@@ -15,8 +15,12 @@
 //     such an item acts on no press but one that went down on it, so a key
 //     held on a row's action doesn't open the row the focus comes back to.
 //   - An item that acts once a press (`once`: an action's button, the
-//     question's buttons): the repeats of a held OK don't press it. So a held OK sends an action once, and the question or the
-//     actions it opens are answered by a fresh press only.
+//     question's buttons, a row's actions): the repeats of a held OK don't
+//     press it, and once a press has acted on one, its repeats do nothing
+//     wherever the focus goes until the key is let go - the page read again
+//     after the action may put the focus on a card, or on the rail. So a
+//     held OK sends an action once and presses nothing after it, and the
+//     question or the actions it opens are answered by a fresh press only.
 //
 // A keydown is a repeat where the event says so, or where no keyup came
 // since the last keydown: an engine that doesn't mark repeats still marks
@@ -42,6 +46,8 @@ export class OkPresses<T> {
   /** The press under way: the item it went down on, where that has
    *  something for a held OK, and whether its hold was done. */
   private press: { at: T; held: boolean } | null = null;
+  /** The press under way acted on an item that acts once a press. */
+  private spent = false;
 
   /**
    * A keydown of OK on `at`, which offers `item` (null for nothing focused);
@@ -53,8 +59,10 @@ export class OkPresses<T> {
     if (!again) {
       this.press = at !== null && item && item.holds ? { at, held: false } : null;
       if (this.press) return 'nothing';
+      this.spent = item !== null && item.once;
       return item ? 'enter' : 'nothing';
     }
+    if (this.spent) return 'nothing';
     const press = this.press;
     if (press) {
       // A press that went down on an item with a hold: held, it holds once,
@@ -71,6 +79,7 @@ export class OkPresses<T> {
    *  before it was held and where the focus still is on it. */
   keyup(at: T | null): OkDo {
     this.down = false;
+    this.spent = false;
     const press = this.press;
     this.press = null;
     return press && !press.held && press.at === at ? 'enter' : 'nothing';
@@ -79,6 +88,7 @@ export class OkPresses<T> {
   /** The keys went elsewhere: the press ends without its keyup. */
   lost(): void {
     this.down = false;
+    this.spent = false;
     this.press = null;
   }
 }

@@ -38,8 +38,8 @@
 // OK acts on its keydown, and a held OK on its repeats - except on an item
 // with something for a held OK (`onHold`: a list's row with actions), whose
 // OK waits for the key to repeat or be let go, and on one that acts once a
-// press (`once`: an action's button, the question before it), which a held
-// key's repeats don't press (@/lib/okPresses).
+// press (`once`: an action's button, the question before it, a row's
+// actions), after which a held key's repeats press nothing (@/lib/okPresses).
 //
 // What covers the screen - the on-screen keyboard - is a layer: while an
 // element with `data-focus-layer` is in the page, only what is in it takes the
@@ -568,8 +568,9 @@ export interface UseFocusableOptions {
   /** What a held OK does (a list's row's actions). OK then acts on the
    *  key's release, where it wasn't held. */
   onHold?: () => void;
-  /** Acts on a fresh press of OK only: a held key's repeats don't press it
-   *  (an action's button, the question before it). */
+  /** Acts on a fresh press of OK only, and a held key's repeats press
+   *  nothing after it (an action's button, the question before it, a row's
+   *  actions). */
   once?: boolean;
   onFocus?: () => void;
   focusKey?: string;

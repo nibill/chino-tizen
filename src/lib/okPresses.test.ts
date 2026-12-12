@@ -30,6 +30,23 @@ test("19.C17: an item that acts once a press: a held OK's repeats don't press it
   assert.equal(ok.keydown('cancel', ONCE, false), 'enter');
 });
 
+test('19.C17: once a press acted on an item that acts once a press, its repeats press nothing wherever the focus goes, until the key is let go', () => {
+  const ok = new OkPresses<string>();
+  // keep sent; the page read again puts the focus on a card, or the rail.
+  assert.equal(ok.keydown('keep', ONCE, false), 'enter');
+  assert.equal(ok.keydown('card', PLAIN, true), 'nothing');
+  assert.equal(ok.keydown('more', PLAIN, false), 'nothing', 'unmarked, but no keyup came');
+  assert.equal(ok.keyup('more'), 'nothing');
+  assert.equal(ok.keydown('more', PLAIN, false), 'enter', 'a fresh press');
+  assert.equal(ok.keydown('more', PLAIN, true), 'enter', 'a plain press repeats as before');
+  ok.keyup('more');
+  // Lost keys end it too.
+  ok.keydown('keep', ONCE, false);
+  ok.lost();
+  ok.keydown('card', PLAIN, false);
+  assert.equal(ok.keydown('card', PLAIN, true), 'enter');
+});
+
 test('19.C17: an item with a held OK: OK on its keyup where let go before it repeats, the hold at its first repeat, once', () => {
   const ok = new OkPresses<string>();
   assert.equal(ok.keydown('row', HOLDS, false), 'nothing', 'a press is no hold yet');

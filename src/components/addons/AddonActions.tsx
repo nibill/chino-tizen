@@ -6,9 +6,9 @@
 // The question and a row's actions stand over the whole screen as a layer of
 // the focus engine: only what is in them takes the focus, and BACK closes
 // them. The question opens with the focus on **cancel**, a row's actions on
-// the first. No repeat of the OK that opened them picks anything in them:
-// the question's buttons act on a fresh press, and a row's actions open on
-// a hold, whose repeats do nothing more, or once OK is let go. They look as the app's own question and
+// the first. No repeat of the OK that opened them picks anything in them,
+// and none of the OK that answered them presses anything after: their items
+// act once a press (@/lib/okPresses). They look as the app's own question and
 // menu do (@/components/dialogFaces), laid out with margins for the engines
 // of older TVs. Neither the toasts nor the banner take the focus; each is a
 // polite live region, there before its words, so a screen reader hears each
@@ -182,9 +182,10 @@ export function AddonQuestion({ action, onCancel, onConfirm }: { action: Content
   );
 }
 
-/** An item of a row's actions. */
+/** An item of a row's actions: acts once a press - a held OK sends its
+ *  action once and presses nothing after it. */
 function ActionItem({ action, onPick, first }: { action: ContentAction; onPick: (action: ContentAction) => void; first: boolean }) {
-  const { ref, focused } = useFocusable({ onEnter: () => onPick(action), focusKey: first ? ROW_ACTIONS_FIRST_KEY : undefined });
+  const { ref, focused } = useFocusable({ onEnter: () => onPick(action), once: true, focusKey: first ? ROW_ACTIONS_FIRST_KEY : undefined });
   return (
     <div
       ref={ref}

@@ -104,6 +104,24 @@ test('nine addons: DOWN reaches the last row and shows it, each row in view as i
   await expect(page).toHaveURL(/\/watchlist$/);
 });
 
+test('on an addon row, LEFT goes to the rail and RIGHT stays where it is, the group in view', async ({ context, page, baseURL }) => {
+  await serve(context, page, baseURL!, addonServer({ [LIST_PATH]: twoAddons() }));
+  await page.goto('/settings');
+  await toTheLast(page);
+  await press(page, 'down');
+  const first = "Sample addon, search · a title's page · pages";
+  await expectFocused(page, first);
+  await press(page, 'right');
+  await still(page);
+  expect(await focused(page)).toBe(first);
+  expect(await inView(group(page).getByRole('group').first())).toBe(true);
+  await press(page, 'down');
+  await expectFocused(page, 'requests, pages');
+  await press(page, 'left');
+  await expectFocused(page, 'Settings');
+  await expect(page.locator('nav [data-focused="true"]')).toHaveAttribute('aria-current', 'page');
+});
+
 /** Nine addons: the sample addon and eight with a page for one thing each,
  *  of which a list may name any number; taller than the screen under the
  *  last controls. */

@@ -30,6 +30,9 @@ import { useContributions } from '@/state/contributions';
  *  them while it has nothing of its own to give it to. */
 export const RAIL_HOME_KEY = 'rail/home';
 export const RAIL_MORE_KEY = 'rail/more';
+/** The focusKey of the rail's Settings: LEFT on a row of settings' addons
+ *  goes to it. */
+export const RAIL_SETTINGS_KEY = 'rail/settings';
 
 interface SideRailProps {
   /** The matched route name, so the rail can highlight the active cell. */
@@ -121,6 +124,7 @@ export function SideRail({ active, activeType }: SideRailProps) {
           label="Settings"
           active={active === 'settings'}
           to="/settings"
+          focusKey={RAIL_SETTINGS_KEY}
         />
       </div>
     </nav>

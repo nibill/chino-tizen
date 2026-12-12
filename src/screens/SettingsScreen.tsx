@@ -27,9 +27,9 @@
 
 import { useEffect, useState } from 'react';
 import { LogOut, Users, Server, Plus, Minus, MessageSquareWarning, Trash2 } from 'lucide-react';
-import { SideRail } from '@/components/SideRail';
+import { RAIL_SETTINGS_KEY, SideRail } from '@/components/SideRail';
 import { TopBar } from '@/components/TopBar';
-import { useFocusable, useRemoteKey } from '@/tv/focus';
+import { focusKey, focusedElement, useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
 import { back, navigate } from '@/router';
 import { useSettings } from '@/state/settings';
@@ -78,6 +78,15 @@ export default function SettingsScreen(): JSX.Element {
       return;
     }
     back();
+  });
+
+  // On a row of what the server's addons add, LEFT goes to the rail, as from
+  // settings' other rows, and RIGHT stays: nothing is beside a row, and the
+  // engine's nearest item to either side lies far up the page.
+  useRemoteKey([TVKey.LEFT, TVKey.RIGHT], (e) => {
+    if (!focusedElement()?.closest('[data-addons-group]')) return;
+    e.preventDefault();
+    if ((e.keyCode || e.which) === TVKey.LEFT) focusKey(RAIL_SETTINGS_KEY);
   });
 
   // Connected-server host (no scheme/path) for the Server row subtitle.
@@ -322,7 +331,7 @@ function Section({
 
 /** A row's classes: a flex row with the label block on the left and the
  *  control(s) on the right. */
-const ROW = 'flex items-center gap-6 px-5 py-4';
+const ROW = 'flex items-center space-x-6 px-5 py-4';
 
 /** The common row chrome — a flex row with the label block on the left and the
  *  control(s) on the right. */
@@ -523,7 +532,7 @@ function LangPill({
 function DialogCard({ children }: { children: React.ReactNode }): JSX.Element {
   return (
     <div className={`fixed inset-0 flex items-center justify-center ${DIALOG_SCRIM}`}>
-      <div className={`flex flex-col gap-1 ${MENU_CARD}`}>
+      <div className={`flex flex-col space-y-1 ${MENU_CARD}`}>
         {children}
       </div>
     </div>

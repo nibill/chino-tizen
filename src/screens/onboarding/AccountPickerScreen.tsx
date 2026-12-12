@@ -119,7 +119,7 @@ interface ConfirmRemoveDialogProps {
 function ConfirmRemoveDialog({ account, onConfirm, onDismiss }: ConfirmRemoveDialogProps): JSX.Element {
   return (
     <div className={`fixed inset-0 flex items-center justify-center ${DIALOG_SCRIM}`}>
-      <div className={`flex flex-col items-center gap-4 ${QUESTION_CARD}`}>
+      <div className={`flex flex-col items-center space-y-4 ${QUESTION_CARD}`}>
         <AccountAvatar name={account.name} email={account.email} size={8} />
         <h2 className={QUESTION_TITLE}>
           Remove {account.name}?

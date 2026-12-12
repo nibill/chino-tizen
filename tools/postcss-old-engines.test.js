@@ -27,6 +27,15 @@ test('four and eight hex digits are written as rgba(), three and six stay', () =
   assert.equal(hexAlpha('#fff #0b0f19'), '#fff #0b0f19');
 });
 
+test('the plugin writes colours with commas and four or eight hex digits as rgba(), in any declaration', async () => {
+  assert.equal(
+    await run('.a{--tw-ring-offset-shadow:0 0 #0000;box-shadow:0 0 0 3px #58a6ff80}'),
+    '.a{--tw-ring-offset-shadow:0 0 rgba(0, 0, 0, 0);box-shadow:0 0 0 3px rgba(88, 166, 255, 0.502)}',
+  );
+  assert.equal(await run('.a{background-color:rgb(17 22 31 / var(--tw-bg-opacity))}'), '.a{background-color:rgba(17, 22, 31, var(--tw-bg-opacity))}');
+  assert.equal(await run('.a{color:#fff;border-color:#0b0f19}'), '.a{color:#fff;border-color:#0b0f19}');
+});
+
 test('inset is written as top, right, bottom and left', async () => {
   assert.equal(await run('.a{inset:0}'), '.a{top:0;right:0;bottom:0;left:0}');
   assert.equal(await run('.a{inset:1px 2px}'), '.a{top:1px;right:2px;bottom:1px;left:2px}');

@@ -498,6 +498,18 @@ export async function readContent(
   return content ? { phase: 'answered', content } : { phase: 'failed', status: 0 };
 }
 
+/**
+ * What a place shows once its content, read again after an action (19.7),
+ * came to: the new answer; that the contribution is gone, where the read
+ * says so (404); otherwise what it showed before - a read again that failed,
+ * or that nothing answered, changes nothing on the page.
+ */
+export function afterReread(before: ContentRead, again: ContentRead): ContentRead {
+  if (again.phase === 'answered') return again;
+  if (again.phase === 'failed' && again.status === 404) return again;
+  return before;
+}
+
 // ─── the states of a place (19.12) ───────────────────────────────────────────
 
 /** Where a content shows: a group in search or a section on a title's
@@ -780,6 +792,29 @@ export class ContentPlace {
   /** "try again": asked once more. */
   retry(): void {
     this.open();
+  }
+
+  /**
+   * Read again after an action (19.7): what shows stays until the new answer
+   * is in - no blocks, no wait shown - and then shows what is true now: the
+   * new content, or that the contribution is gone (404); a read again that
+   * failed changes nothing. A later read again, or the place's own, settles
+   * it in place of an earlier one; nothing is asked where nobody is active.
+   */
+  readAgain(): void {
+    const askedFor = this.accountNow();
+    if (askedFor === null) return;
+    if (this.stopRead) this.stopRead();
+    this.stopRead = askContent(
+      this.place,
+      this.timers,
+      () => this.read(askedFor).then((r) => r ?? LOADING),
+      (r) => {
+        if (this.accountNow() !== askedFor) return;
+        this.contentRead = afterReread(this.contentRead, r);
+        this.show();
+      },
+    );
   }
 
   /** The place went, or asks for other values: nothing answered after it

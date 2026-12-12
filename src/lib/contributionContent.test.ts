@@ -12,6 +12,7 @@ import {
   NOTHING_HERE_YET,
   NOT_ANSWERED_IN_TIME,
   TRY_AGAIN,
+  afterReread,
   agoText,
   answerWithin,
   cardsShown,
@@ -586,4 +587,92 @@ test('19.C17: a read that rejects, or throws before its promise, is one nothing 
   throwing.open();
   await settled();
   assert.deepEqual(throwing.shown(), { shows: 'failed', reason: CANT_REACH_SERVER });
+});
+
+// ─── read again after an action (stage 4) ────────────────────────────────────
+
+const ANSWERED_KEPT = (): ContentRead => ({ phase: 'answered', content: contentOf(recorded('kept').body, KEPT)! });
+
+test('19.C17: what a read again comes to: the new answer, or gone on a 404; anything else changes nothing', () => {
+  const before = ANSWERED_KEPT();
+  const again = ANSWERED_KEPT();
+  assert.equal(afterReread(before, again), again);
+  assert.deepEqual(afterReread(before, { phase: 'failed', status: 404 }), { phase: 'failed', status: 404 });
+  assert.equal(afterReread(before, { phase: 'failed', status: 502 }), before);
+  assert.equal(afterReread(before, { phase: 'failed', status: null }), before);
+  assert.equal(afterReread(before, { phase: 'loading' }), before);
+});
+
+test('19.C17: a read again keeps what shows until its answer, without blocks; one that failed changes nothing; a 404 is gone', async () => {
+  const { p, clock, reads } = placeOf('page');
+  p.open();
+  reads[0].answer.resolve(ANSWERED_KEPT());
+  await settled();
+  const first = p.shown();
+  assert.equal(first.shows, 'content');
+  p.readAgain();
+  clock.advance(BLOCKS_AFTER_MS * 10);
+  assert.equal(p.shown(), first, 'what shows stays while it is read again');
+  assert.equal(reads.length, 2);
+  assert.equal(reads[1].account, 'viewer');
+  reads[1].answer.resolve({ phase: 'failed', status: 502 });
+  await settled();
+  assert.equal(p.shown(), first, 'a read again that failed changes nothing');
+  p.readAgain();
+  const now = ANSWERED_KEPT();
+  reads[2].answer.resolve(now);
+  await settled();
+  assert.deepEqual(p.shown(), { shows: 'content', content: (now as { content: unknown }).content });
+  assert.notEqual(p.shown(), first);
+  p.readAgain();
+  reads[3].answer.resolve({ phase: 'failed', status: 404 });
+  await settled();
+  assert.deepEqual(p.shown(), { shows: 'gone' });
+});
+
+test('19.C17: a read again answered once another account is active, or after a later one, or once the place closed, settles nothing', async () => {
+  const { p, reads, become } = placeOf('page');
+  p.open();
+  reads[0].answer.resolve(ANSWERED_KEPT());
+  await settled();
+  const first = p.shown();
+  p.readAgain();
+  become('other');
+  reads[1].answer.resolve({ phase: 'failed', status: 404 });
+  await settled();
+  assert.equal(p.shown(), first, 'another account active');
+  become('viewer');
+  p.readAgain();
+  p.readAgain();
+  assert.equal(reads.length, 4);
+  reads[2].answer.resolve({ phase: 'failed', status: 404 });
+  await settled();
+  assert.equal(p.shown(), first, 'the earlier of two settles nothing');
+  const later = ANSWERED_KEPT();
+  reads[3].answer.resolve(later);
+  await settled();
+  assert.notEqual(p.shown(), first);
+  const shown = p.shown();
+  p.readAgain();
+  p.close();
+  reads[4].answer.resolve({ phase: 'failed', status: 404 });
+  await settled();
+  assert.equal(p.shown(), shown, 'closed');
+});
+
+test('19.C17: nobody active reads nothing again; a read again of nobody active any more keeps what shows', async () => {
+  let who: string | null = 'viewer';
+  const { p, reads } = placeOf('page', { account: () => who });
+  p.open();
+  reads[0].answer.resolve(ANSWERED_KEPT());
+  await settled();
+  const first = p.shown();
+  who = null;
+  p.readAgain();
+  assert.equal(reads.length, 1);
+  who = 'viewer';
+  p.readAgain();
+  reads[1].answer.resolve(null);
+  await settled();
+  assert.equal(p.shown(), first, 'the read found another account active: nothing asked, nothing changes');
 });

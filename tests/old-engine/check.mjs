@@ -131,9 +131,10 @@ async function connect(port) {
       else done(m.result);
     } else if (m.method === 'Runtime.exceptionThrown') {
       const d = m.params.exceptionDetails;
-      errors.push(`uncaught: ${d.exception?.description ?? d.text} (${d.url ?? ''}:${d.lineNumber})`);
+      const text = `${d.exception?.description ?? d.text}`;
+      errors.push({ text: `uncaught: ${text} (${d.url ?? ''}:${d.lineNumber})`, syntax: /SyntaxError/.test(text), url: d.url ?? '' });
     } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
-      errors.push(`console.error: ${m.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`);
+      errors.push({ text: `console.error: ${m.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`, syntax: false, url: '' });
     }
   };
   const send = (method, params = {}) =>
@@ -305,7 +306,19 @@ async function main() {
     step('the check ran', false, err instanceof Error ? err.message : String(err));
   } finally {
     if (page) {
-      step('no error reached the page', page.errors.length === 0, page.errors.slice(0, 5).join(' | '));
+      // An engine that runs module scripts but can't read today's (Chromium
+      // 61 to 63: no import.meta) stops at their syntax, in the page and in
+      // the module entry; the build then loads the classic script. Those
+      // errors, and only those, are set aside where the classic script ran.
+      const classic = await page
+        .send('Runtime.evaluate', { expression: 'typeof System === "object"', returnByValue: true })
+        .then((r) => r.result.value === true, () => false);
+      const moduleScript = (e) =>
+        classic && e.syntax && (e.url === `${origin}/` || (/\/assets\/index-[^/]*\.js$/.test(e.url) && !e.url.includes('-legacy')));
+      const setAside = page.errors.filter(moduleScript);
+      const errors = page.errors.filter((e) => !moduleScript(e));
+      if (setAside.length > 0) steps.push(`     set aside: ${setAside.length} syntax errors of the module script, which this engine can't read; it runs the classic one`);
+      step('no error reached the page', errors.length === 0, errors.slice(0, 5).map((e) => e.text).join(' | '));
       page.close();
     }
     browser.kill('SIGTERM');

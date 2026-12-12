@@ -137,6 +137,37 @@ test("a page of rows: OK on a library title's card opens its screen, and BACK gi
   expect(asked(seen, DISCOVER), 'read again as the page shows again').toHaveLength(2);
 });
 
+test('a page gives the focus back to a card once: left another way after that, it starts on its first card again', async ({ context, page, baseURL }) => {
+  await serve(context, page, baseURL!, pages());
+  await page.goto('/addon/sample/discover');
+  await expectFocused(page, 'Spring, 2019');
+  await press(page, 'right', 'right', 'right', 'right', 'ok');
+  await expect(page).toHaveURL(/\/detail\/demo-sintel$/);
+  await back(page);
+  await expectFocused(page, 'Sintel, 2010');
+  // Up to the bar's bell, which opens the notices; and back.
+  await press(page, 'up');
+  await expectFocused(page, 'Notices');
+  await press(page, 'ok');
+  await expect(page).toHaveURL(/\/notices$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/addon\/sample\/discover$/);
+  await expectFocused(page, 'Spring, 2019');
+});
+
+test("a card that names a page the list doesn't have is drawn as one that opens nothing: no link, and OK stays", async ({ context, page, baseURL }) => {
+  const body = JSON.parse(JSON.stringify(answerOf('discover').body)) as { rows: { items: { open: unknown }[] }[] };
+  body.rows[0].items[0].open = { key: 'nope', with: {} };
+  await serve(context, page, baseURL!, pages({ [DISCOVER]: { body } }));
+  await page.goto('/addon/sample/discover');
+  await expectFocused(page, 'Spring, 2019');
+  await expect(page.locator('[data-card]').first()).toHaveAttribute('role', 'group');
+  await expect(page.locator('[data-card]').nth(1)).toHaveAttribute('role', 'link');
+  await press(page, 'ok');
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL(/\/addon\/sample\/discover$/);
+});
+
 test("a page of a list: the focus on its first row; OK opens what the row leads to, and BACK comes back to the row", async ({ context, page, baseURL }) => {
   await serve(context, page, baseURL!, pages());
   await page.goto('/addon/sample/kept');

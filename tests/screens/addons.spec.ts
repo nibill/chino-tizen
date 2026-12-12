@@ -347,6 +347,16 @@ test("19.C20: a page whose only badge is in another row: every card of every row
   expect(new Set(cards.map((c) => c.height)).size, 'one size across the rows').toBe(1);
 });
 
+test("19.C20: a card without a line keeps the line's place, alone in its row too", async ({ context, page, baseURL }) => {
+  const body = JSON.parse(JSON.stringify(recorded('discover').body)) as { rows: { items: { line: string }[] }[] };
+  body.rows[1].items[0].line = '';
+  await open(page, context, baseURL!, { [DISCOVER]: { body } }, harness('discover', 'page'));
+  await expect(page.locator('[data-card]')).toHaveCount(8);
+  await still(page);
+  const cards = await cardsMeasured(page);
+  expect(new Set(cards.map((c) => c.height)).size, 'one size across the rows').toBe(1);
+});
+
 test("19.C20: a page for one thing's sections count as one: a badge in the second keeps a place in the first", async ({ context, page, baseURL }) => {
   const body = JSON.parse(JSON.stringify(recorded('title-sintel').body)) as { sections: { title: string; items: { badge?: unknown }[] }[] };
   for (const item of body.sections[0].items) delete item.badge;

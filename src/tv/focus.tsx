@@ -287,9 +287,9 @@ function createDriver(): FocusDriver {
   /** What OK came to, on the focused item. */
   const okDoes = (does: 'enter' | 'hold' | 'nothing', entry: Focusable | null, e: KeyboardEvent): void => {
     const run = does === 'enter' ? entry?.onEnter : does === 'hold' ? entry?.onHold : undefined;
-    // A press that waits for its release is the item's, too.
-    if (entry && (run || entry.onHold)) e.preventDefault();
-    if (run) run();
+    if (!run) return;
+    e.preventDefault();
+    run();
   };
 
   const notify = (el: HTMLElement, focused: boolean) => {

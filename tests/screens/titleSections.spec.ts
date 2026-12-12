@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addonServer, answerOf, cardsOf, held, listOf, LIST_PATH, recorded } from '../fixtures/addons';
 import { serve, type Answer, type Answers, type Seen } from '../fixtures/fakeServer';
 import { films, title } from '../fixtures/library';
-import { back, expectFocused, focused, inView, press, stopClock } from '../fixtures/remote';
+import { back, expectFocused, focused, inView, press, still, stopClock } from '../fixtures/remote';
 
 const ABOUT = '/api/portal/contributions/chino/sample/about';
 const MORE = '/api/portal/contributions/chino/sample/more';
@@ -288,7 +288,11 @@ for (const [what, moves, lands] of [
 ] as const) {
   test(`BACK to a card whose section doesn't show again: ${what}`, async ({ context, page, baseURL }) => {
     await backFromCard(page, (answers) => serve(context, page, baseURL!, answers), () => answerOf('find-none'));
-    expect(await focused(page), 'nothing has the focus while the section may still come').toBe('');
+    // zaentrum/zaentrum#724: Play has the focus while the section may still
+    // come, at once and on.
+    await expectFocused(page, 'Play');
+    await page.clock.runFor(1000);
+    expect(await focused(page)).toBe('Play');
     await press(page, ...moves);
     await page.clock.runFor(4000);
     await expectFocused(page, lands);
@@ -329,9 +333,39 @@ test('a section that takes its time to show again still gives the focus back, ho
   loaded.resolve();
   await expect.poll(() => asks).toBe(2);
   await page.clock.runFor(2500);
-  expect(await focused(page)).toBe('');
+  expect(await focused(page), 'Play has it while the section may still come').toBe('Play');
   again.resolve(cardsOf('more-sintel', 2, () => ({ item: 'film-5' })));
   await expectFocused(page, /^Open title 2/);
+});
+
+test('BACK to a card whose section shows once the person moved the focus: it stays where they moved it', async ({ context, page, baseURL }) => {
+  const again = held<Answer>();
+  let asks = 0;
+  await serve(
+    context,
+    page,
+    baseURL!,
+    sintel({
+      [MORE]: () => (asks++ === 0 ? cardsOf('more-sintel', 2, () => ({ item: 'film-5' })) : again.promise),
+      [`${MORE}?title=film-5`]: answerOf('find-none'),
+      ...title({ id: 'film-5', type: 'movie', title: 'Film 5' }),
+    }),
+  );
+  await page.goto('/detail/demo-sintel');
+  await expect(row(page)).toBeAttached();
+  await expectFocused(page, 'Play');
+  await press(page, 'down', 'down', 'ok');
+  await expect(page).toHaveURL(/\/detail\/film-5$/);
+  await back(page);
+  await expect.poll(() => asks).toBe(2);
+  await expectFocused(page, 'Play');
+  await press(page, 'right');
+  const moved = await focused(page);
+  expect(moved).not.toBe('Play');
+  again.resolve(cardsOf('more-sintel', 2, () => ({ item: 'film-5' })));
+  await expect(page.locator('[data-card][aria-label^="Open title 2"]')).toBeVisible();
+  await still(page);
+  expect(await focused(page)).toBe(moved);
 });
 
 test('a server whose addons add no section shows a title as before', async ({ context, page, baseURL }) => {

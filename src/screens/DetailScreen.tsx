@@ -37,6 +37,7 @@ import type { CastEntry, Item, Season } from '@/api/types';
 import { api } from '@/api/instance';
 import { resolveSeriesPlay, type SeriesPlayTarget } from '@/api/seriesPlay';
 import { focusKey, focusedElement, useFocusable, useRemoteKey } from '@/tv/focus';
+import { heldFocus } from '@/tv/heldFocus';
 import { TVKey } from '@/tv/keys';
 import { RETURN_WITHIN_MS, giveBack, leftHere, openFrom } from '@/tv/returning';
 import { navigate, back } from '@/router';
@@ -134,10 +135,13 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
 
   // Once the title shows, the focus goes back to the card that opened what
   // BACK returned from - a section's once it is answered again, within a time
-  // - else to the first action.
+  // - else to the first action. While a section's card may still come, Play
+  // has the focus (zaentrum/zaentrum#724), and the card takes it from there
+  // where the person hasn't moved it meanwhile.
   const [sectionCards, setSectionCards] = useState(0);
   const onSectionCards = useCallback(() => setSectionCards((n) => n + 1), []);
   const [sectionsOver, setSectionsOver] = useState(false);
+  const held = useRef(heldFocus());
   useEffect(() => {
     // Their time starts as the title shows, and anew with each title.
     setSectionsOver(false);
@@ -148,7 +152,9 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
   useEffect(() => {
     if (loading || !item) return;
     const mayCome = !!leftHere().focus?.startsWith('section/') && !sectionsOver;
-    if (giveBack(mayCome) === 'none' && focusedElement() === null) focusKey(PLAY_KEY);
+    const toCard = giveBack(mayCome, held.current.mayGive);
+    if (toCard === 'waiting') held.current.put(() => focusKey(PLAY_KEY));
+    else if (toCard === 'none' && focusedElement() === null) focusKey(PLAY_KEY);
   }, [loading, item, sectionCards, sectionsOver]);
 
   // Primary load. AbortController so a fast id change doesn't race a stale

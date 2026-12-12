@@ -49,6 +49,7 @@ import { ExtensionSlot } from '@/components/ExtensionSlot';
 import { SearchGroups } from '@/components/addons/SearchGroups';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { focusFirst, focusKey, focusMoves, focusedElement, showFocused, useFocusable, useRemoteKey } from '@/tv/focus';
+import { heldFocus } from '@/tv/heldFocus';
 import { TVKey } from '@/tv/keys';
 import { RETURN_WITHIN_MS, giveBack, keepHere, leftHere, openFrom } from '@/tv/returning';
 import { back } from '@/router';
@@ -117,21 +118,30 @@ export default function SearchScreen(): JSX.Element {
   }, []);
 
   // The focus goes back to the card that opened what BACK returned from.
-  // Else the screen puts it where nothing has it - the keyboard closed, the
+  // While that card's group, or the library's results, are asked for again,
+  // the focus is on the first result, else on the field, at once
+  // (zaentrum/zaentrum#724); the card takes it once it shows, where the
+  // person hasn't moved it meanwhile. Else the screen puts it where nothing
+  // has it - the keyboard closed, the
   // screen opened, the results it was on went: on the first result, else on
   // the field, so that DOWN reaches what the screen offers (the no-match
   // state's addon buttons). Results that come while the field holds it take
   // it, where the person hasn't moved it since the screen put it there.
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const putOnField = useRef<number | null>(null);
+  const held = useRef(heldFocus());
   useEffect(() => {
     if (editing) {
       // The person types on: no card of the words before has the focus back.
       keepHere({ focus: undefined });
       return;
     }
-    const toCard = giveBack(leftHere().focus?.startsWith('group/') ? !groupsOver : searchedFor === null);
-    if (toCard !== 'none') return;
+    const toCard = giveBack(leftHere().focus?.startsWith('group/') ? !groupsOver : searchedFor === null, held.current.mayGive);
+    if (toCard === 'back') return;
+    if (toCard === 'waiting') {
+      held.current.put(() => (resultsRef.current !== null && focusFirst(resultsRef.current)) || focusKey(SEARCH_FIELD_KEY));
+      return;
+    }
     const nothing = focusedElement() === null;
     if (!nothing && putOnField.current !== focusMoves()) {
       // On an addon's card while the library's results come above it, say.

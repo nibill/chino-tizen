@@ -7,7 +7,7 @@ import { authStore } from '@/auth/session';
 import { navigate } from '@/router';
 import { GROUP_WITHIN_MS } from '@/lib/contributionContent';
 import { GROUP_AFTER_KEY_MS } from '@/lib/searchGroups';
-import { focusKey, focusedElement, focusedKey } from './focus';
+import { focusKey, focusedKey } from './focus';
 
 /** How long a screen waits for the card that is to have the focus back,
  *  where the card's row is asked for again: as long as a group in search may
@@ -51,17 +51,19 @@ export function openFrom(path: string): void {
 }
 
 /**
- * Gives the focus back to the card the screen was left from, once: 'back'
- * where it has it now. 'waiting' while it isn't there and may still come
- * (`mayCome`: its row is asked for); 'none' where no card is to have it back -
- * none was opened, it doesn't come any more, or the person moved the focus
- * meanwhile, and it stays where they moved it.
+ * Gives the focus back to the card the screen was left from, once, where the
+ * screen may give it (`mayGive`: nothing has the focus, or it is still where
+ * the screen put it - @/tv/heldFocus): 'back' where the card has it now.
+ * 'waiting' while the card isn't there and may still come (`mayCome`: its row
+ * is asked for again) - the screen keeps the focus meanwhile; 'none' where no
+ * card is to have it back - none was opened, it doesn't come any more, or the
+ * person moved the focus meanwhile, and it stays where they moved it.
  */
-export function giveBack(mayCome: boolean): 'back' | 'waiting' | 'none' {
+export function giveBack(mayCome: boolean, mayGive: () => boolean): 'back' | 'waiting' | 'none' {
   const { focus } = leftHere();
   if (!focus) return 'none';
-  const back = focusedElement() === null && focusKey(focus);
-  if (!back && mayCome && focusedElement() === null) return 'waiting';
+  const back = mayGive() && focusKey(focus);
+  if (!back && mayCome && mayGive()) return 'waiting';
   keepHere({ focus: undefined });
   return back ? 'back' : 'none';
 }

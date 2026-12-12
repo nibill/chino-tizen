@@ -299,7 +299,7 @@ test("BACK from a title of the library's gives the focus back to its card, and f
 
 for (const [what, moves, lands] of [
   ['the first result takes the focus', [], /^Film 1/],
-  ['a focus the person moved meanwhile stays', ['down'], /^Search movies/],
+  ['a focus the person moved meanwhile stays', ['right'], /^Film 2/],
 ] as const) {
   test(`BACK to a card whose group doesn't show again within its time: ${what}`, async ({ context, page, baseURL }) => {
     await stopClock(page);
@@ -325,7 +325,11 @@ for (const [what, moves, lands] of [
     await page.clock.runFor(300);
     await expect(page.getByRole('heading', { name: '9 results for “el”' })).toBeVisible();
     await expect.poll(() => asks).toBe(2);
-    expect(await focused(page), 'nothing has the focus while the group may still come').toBe('');
+    // zaentrum/zaentrum#724: the first result has the focus while the group
+    // may still come, at once and on.
+    await expectFocused(page, /^Film 1/);
+    await page.clock.runFor(1000);
+    expect(await focused(page)).toMatch(/^Film 1/);
     await press(page, ...moves);
     await page.clock.runFor(4000);
     await expectFocused(page, lands);
@@ -352,8 +356,8 @@ test('BACK to a card whose group shows once the person moved the focus: it stays
   await expect(page).toHaveURL(/\/detail\/film-5$/);
   await back(page);
   await expect(page.getByRole('heading', { name: '3 results for “el”' })).toBeVisible();
-  expect(await focused(page)).toBe('');
-  await press(page, 'down');
+  await expectFocused(page, /^Film 1/);
+  await press(page, 'right');
   const moved = await focused(page);
   expect(moved).not.toBe('');
   slow.resolve(cardsOf('find-el', 1, () => ({ item: 'film-5' })));
@@ -407,7 +411,10 @@ test('BACK to a card whose group takes its time, and the person types on: the ca
   await back(page);
   await page.clock.runFor(300);
   await expect(page.getByRole('heading', { name: '9 results for “el”' })).toBeVisible();
-  await press(page, 'down', 'down', 'ok');
+  await expectFocused(page, /^Film 1/);
+  await press(page, 'up');
+  await expectFocused(page, 'el', 'the field, with its words');
+  await press(page, 'ok');
   await expectFocused(page, '1');
   await press(page, 'ok');
   await page.clock.runFor(300);

@@ -643,6 +643,24 @@ async function okDown(page: Page, repeat: boolean): Promise<void> {
 test("a press whose keyup went elsewhere is over: the next OK is a fresh press, and a held key's marked repeats press nothing", async ({ context, page, baseURL }) => {
   const sent: Sent[] = [];
   await serve(context, page, baseURL!, pages({ [`${TITLE}/actions/keep`]: action(sent, done('one'), done('two'), done('three')) }));
+  // In the page: how many keydowns it has had, and how many POSTs the app
+  // made - counted as it makes them, before any answer.
+  await page.addInitScript(() => {
+    const w = window as unknown as { keys: number; posts: number };
+    w.keys = 0;
+    w.posts = 0;
+    window.addEventListener('keydown', () => w.keys++, true);
+    const send = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      if (init && init.method === 'POST') w.posts++;
+      return send(input, init);
+    };
+  });
+  const counted = () =>
+    page.evaluate(() => {
+      const w = window as unknown as { keys: number; posts: number };
+      return { keys: w.keys, posts: w.posts };
+    });
   await page.goto(DETAIL);
   await expectFocused(page, 'keep');
   await okDown(page, false);
@@ -653,9 +671,12 @@ test("a press whose keyup went elsewhere is over: the next OK is a fresh press, 
   // The key still held: its repeats, marked so, press nothing.
   await okDown(page, true);
   await okDown(page, true);
+  await expect.poll(async () => (await counted()).keys).toBe(3);
+  expect((await counted()).posts).toBe(1);
   // Let go where the app didn't hear it, then pressed again: a fresh press.
   await lose();
   await okDown(page, false);
   await expect(page.locator('[data-toast]')).toHaveText(['one', 'two']);
+  expect((await counted()).posts).toBe(2);
   expect(sent).toHaveLength(2);
 });

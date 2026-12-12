@@ -171,11 +171,13 @@ test("19.C17: an action is POSTed at its route with its values, the account's be
 
 test('19.C17: what an action came to: a 2xx with its body, or none it can read; a refusal or a redirect, its status alone', async () => {
   const { c } = calls([
+    json(201, { done: { toast: 'Asked for Sintel.' } }),
     new Response(null, { status: 204 }),
     new Response('not json', { status: 200 }),
     json(409, { code: 'addon_refused' }),
     opaqueRedirect(),
   ]);
+  assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 201, body: { done: { toast: 'Asked for Sintel.' } } });
   assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 204, body: null });
   assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 200, body: null });
   assert.deepEqual(await c.action(ACTION, '{}', 'viewer'), { status: 409, body: null });

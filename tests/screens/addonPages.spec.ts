@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addonServer, answerOf, held, listOf, LIST_PATH } from '../fixtures/addons';
 import { serve, type Answer, type Answers, type Seen } from '../fixtures/fakeServer';
 import { title } from '../fixtures/library';
-import { back, expectFocused, focused, press, still } from '../fixtures/remote';
+import { back, expectFocused, focused, openInApp, press, still } from '../fixtures/remote';
 
 const OF = '/api/portal/contributions/chino/sample';
 const DISCOVER = `${OF}/discover`;
@@ -267,11 +267,27 @@ for (const [what, more] of [
   test(`a page goes one step back, once, when ${what}, and the list is asked for again`, async ({ context, page, baseURL }) => {
     const seen = await serve(context, page, baseURL!, pages(more));
     await page.goto('/watchlist');
-    await page.goto('/addon/sample/discover');
+    await expect(rail(page, 'Watchlist')).toHaveAttribute('aria-current', 'page');
+    await openInApp(page, '/addon/sample/discover');
     await expect(page).toHaveURL(/\/watchlist$/);
     await page.waitForTimeout(300);
     await expect(page).toHaveURL(/\/watchlist$/);
     expect(asked(seen, '/api/portal/contributions/chino').length).toBeGreaterThanOrEqual(2);
+  });
+}
+
+for (const [what, more] of [
+  ['the list is known without it', { [LIST_PATH]: listOf('find', 'kept') }],
+  ['its read answers that it is gone', { [DISCOVER]: { status: 404, body: { error: 'not_found' } } }],
+] as [string, Answers][]) {
+  test(`the app started on a page that is gone, with nothing behind it, goes Home when ${what}`, async ({ context, page, baseURL }) => {
+    await serve(context, page, baseURL!, pages(more));
+    await page.goto('/addon/sample/discover');
+    await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+    await expect(rail(page, 'Home')).toHaveAttribute('aria-current', 'page');
+    // Home in the page's place, not one entry on: BACK from Home doesn't
+    // come back to the page that went.
+    expect(await page.evaluate(() => (history.state as { depth?: number }).depth)).toBe(0);
   });
 }
 
@@ -291,10 +307,7 @@ test('a page whose read answers that it is gone asks for the list again as it go
   await page.goto('/watchlist');
   await expect.poll(() => asked(seen, '/api/portal/contributions/chino').length).toBe(1);
   // Opened inside the app, as a card opens it: BACK loads nothing anew.
-  await page.evaluate(() => {
-    history.pushState({}, '', '/addon/sample/discover');
-    dispatchEvent(new PopStateEvent('popstate'));
-  });
+  await openInApp(page, '/addon/sample/discover');
   await expect(page).toHaveURL(/\/watchlist$/);
   expect(reads.atContent).toBe(1);
   await expect.poll(() => asked(seen, '/api/portal/contributions/chino').length).toBe(reads.atContent + 1);

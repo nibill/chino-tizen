@@ -10,7 +10,8 @@
 // "try again" asks for the list again. Once the list is known without the
 // page, or the page's read answers that it is gone - switched off, or the
 // addon removed - the TV goes back one step, once, and asks for the list
-// again, so that the page leaves **more** (19.12).
+// again, so that the page leaves **more** (19.12). Where the app started on
+// the page, with nothing of its own behind it, Home takes its place.
 //
 // The focus starts on the first card of the first row, on a list's first
 // row, on a page for one thing's first action, else its first card; back
@@ -46,7 +47,7 @@ import { focusFirst, focusKey, focusedElement, useRemoteKey } from '@/tv/focus';
 import { heldFocus, type HeldFocus } from '@/tv/heldFocus';
 import { TVKey } from '@/tv/keys';
 import { keepHere, leftHere, openFrom } from '@/tv/returning';
-import { back, useRoute } from '@/router';
+import { back, backOrHome, useRoute } from '@/router';
 
 /** Where the focus waits while the page has nothing drawn to take it. */
 const RAIL = [RAIL_MORE_KEY, RAIL_HOME_KEY];
@@ -59,14 +60,15 @@ export default function AddonPageScreen(): JSX.Element {
   const lookup = pageLookup(view.contributions, { addon: params.addon, key: params.key, values }, view.known);
   useRemoteKey(TVKey.BACK, () => back());
 
-  // Gone: one step back, once however often it is told, and the list asked
-  // for again beyond the page, so that the page leaves more.
+  // Gone: one step back, once however often it is told - Home where nothing
+  // is behind - and the list asked for again beyond the page, so that the
+  // page leaves more.
   const left = useRef(false);
   const gone = useCallback(() => {
     if (left.current) return;
     left.current = true;
     void contributionsStore.read();
-    back();
+    backOrHome();
   }, []);
   useEffect(() => {
     if (lookup.kind === 'gone') gone();

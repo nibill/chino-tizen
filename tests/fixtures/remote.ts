@@ -122,3 +122,14 @@ export async function type(page: Page, text: string): Promise<void> {
     await press(page, 'ok');
   }
 }
+
+/** Opens `path` inside the app, as its own navigation does: one entry on,
+ *  no new document (page.goto loads the app anew, and BACK would load it
+ *  again). */
+export async function openInApp(page: Page, path: string): Promise<void> {
+  await page.evaluate((to) => {
+    const state = history.state as { depth?: number } | null;
+    history.pushState({ depth: (state && typeof state.depth === 'number' ? state.depth : 0) + 1 }, '', to);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+}

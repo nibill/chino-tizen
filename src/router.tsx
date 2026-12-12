@@ -85,6 +85,17 @@ export function matchRoute(path: string): RouteMatch {
 }
 
 /**
+ * How many of the app's own entries lie behind the present one: each entry
+ * the app pushes says so (`depth`), and the entry the app started on, which
+ * has nothing of the app's behind it, is 0. What is kept with an entry
+ * (@/tv/returning keepHere) keeps it.
+ */
+export function depth(): number {
+  const state = window.history.state as { depth?: unknown } | null;
+  return state && typeof state.depth === 'number' ? state.depth : 0;
+}
+
+/**
  * Push a new path onto the history stack and notify subscribers. Use this for
  * every in-app navigation — it never reloads the page (a hard reload on a
  * .wgt-packaged Tizen app would re-run the whole boot + auth gate). A no-op
@@ -94,7 +105,7 @@ export function matchRoute(path: string): RouteMatch {
 export function navigate(path: string): void {
   const full = path.startsWith('/') ? path : `/${path}`;
   if (full === window.location.pathname + window.location.search) return;
-  window.history.pushState({}, '', full);
+  window.history.pushState({ depth: depth() + 1 }, '', full);
   // pushState does not emit popstate; fire our own event so useRoute() updates.
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
@@ -103,13 +114,21 @@ export function navigate(path: string): void {
  *  return to the screen left (Delete Account, once the account is gone). */
 export function replace(path: string): void {
   const full = path.startsWith('/') ? path : `/${path}`;
-  window.history.replaceState({}, '', full);
+  window.history.replaceState({ depth: depth() }, '', full);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
 /** Go back one history entry. Screens wire this to TVKey.BACK. */
 export function back(): void {
   window.history.back();
+}
+
+/** One step back where the app has an entry behind this one; on the entry
+ *  it started on - a cold start straight onto a screen that can't show -
+ *  Home in its place, as there is nothing to go back to. */
+export function backOrHome(): void {
+  if (depth() > 0) back();
+  else replace('/');
 }
 
 /**

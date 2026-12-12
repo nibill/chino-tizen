@@ -7,7 +7,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { addonServer, answerOf, held, recorded, LIST_PATH } from '../fixtures/addons';
 import { serve, type Answer, type Answers, type Seen } from '../fixtures/fakeServer';
 import { title } from '../fixtures/library';
-import { back, expectFocused, focused, hold, press, still, stopClock } from '../fixtures/remote';
+import { back, expectFocused, focused, hold, openInApp, press, still, stopClock } from '../fixtures/remote';
 
 const OF = '/api/portal/contributions/chino/sample';
 const KEPT = `${OF}/kept`;
@@ -623,10 +623,7 @@ test('an action that comes back once the page went reads nothing again and shows
   const seen = await serve(context, page, baseURL!, pages({ [`${TITLE}/actions/keep`]: action([], () => answer.promise) }));
   await page.goto('/more');
   await expectFocused(page, 'discover · Sample addon');
-  await page.evaluate((to) => {
-    history.pushState({}, '', to);
-    window.dispatchEvent(new PopStateEvent('popstate'));
-  }, DETAIL);
+  await openInApp(page, DETAIL);
   await expectFocused(page, 'keep');
   await press(page, 'ok');
   await back(page);

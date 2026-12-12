@@ -1,0 +1,9 @@
+{
+  "about": "The browser engines of Samsung's TVs by year, as desktop Chromium builds of the same version: the revision is the snapshot of chromium-browser-snapshots/Linux_x64 nearest below that version's branch point. tools/old-engine/fetch.sh fetches one. Chromium 56's browser stops on start on today's Linux (a segmentation fault before it opens a window, whatever its flags), so that revision runs in its content shell: the same Blink and V8, in Chromium's own test shell.",
+  "engines": {
+    "56": { "tvs": 2018, "tizen": "4.0", "revision": 433042, "shell": "content_shell" },
+    "63": { "tvs": 2019, "tizen": "5.0", "revision": 508578 },
+    "69": { "tvs": 2020, "tizen": "5.5", "revision": 576753 },
+    "76": { "tvs": 2021, "tizen": "6.0", "revision": 664981 }
+  }
+}

@@ -88,6 +88,22 @@ cover the modules in `src/lib/` and need no TV and no server: those that ask
 chino-api or portal-api are handed a fake `fetch`, and `caps.test.ts` fakes
 what the TV reports about itself.
 
+The built app also runs in the browser engines of older TVs, the versions of
+desktop Chromium that Samsung's TVs of 2018 to 2021 carry (56, 63, 69 and
+76, `tests/old-engine/engines.json`): one opens `dist/`, the remote's keys
+move the focus into the rail and down it, and open search, whose keyboard
+types a letter that finds titles. `tests/old-engine/check.mjs` drives it over
+the engine's own DevTools protocol with Node alone. The engines are Linux
+x86-64 builds, fetched by revision; Chromium 56's browser stops on start on
+today's Linux, so that revision runs in its content shell, the same Blink and
+V8. The workflow's `old-engine` job runs one per engine on Ubuntu 22.04, the
+last with the libraries the oldest link; on such a machine:
+
+```sh
+bash tools/old-engine/deps.sh     # once, as root
+npm run build && bash tools/old-engine/run.sh 56
+```
+
 ## Run it
 
 In a desktop browser, `npm run dev` serves the app on `http://localhost:5173`.
@@ -134,8 +150,9 @@ under the screen tests, whose fake server answers it.
   are (`tsconfig.tests.json`).
 - The screen tests run in a current Chromium, not in a TV's browser engine.
   What an older engine makes of a stylesheet is tested for the addons'
-  templates and the parts of their actions alone, and what it makes of the
-  app's JavaScript not at all.
+  templates and the parts of their actions alone. The older engines run
+  Home, the rail and search (`tests/old-engine`), not the other screens or
+  the player, and only as desktop builds of the same version, not a TV's own.
 - A held OK: the screen tests send a held key as keydowns, the repeats
   marked as such, and one keyup at its end. That a TV's remote hands the app
   a held OK so, and its keyup at all, is taken from the platform and not

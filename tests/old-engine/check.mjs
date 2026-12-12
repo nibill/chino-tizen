@@ -1,0 +1,316 @@
+// The built app (dist/) in the browser engine of an older TV: a desktop
+// Chromium of the version a Samsung TV of that year carries, or the content
+// shell of that revision (tests/old-engine/engines.json, fetched by
+// tools/old-engine/fetch.sh). It
+// is driven over the DevTools protocol of that version itself, which
+// Playwright no longer speaks, and with nothing but Node: the remote's keys go
+// in as key events, the server is answered here from a made-up library, and
+// nothing leaves the machine.
+//
+// What it checks, as a person would see it:
+//   1. the app starts: Home is drawn, with its rail;
+//   2. the arrows move the focus: into the rail and down it, and what has
+//      the focus wears its outline;
+//   3. search opens from its field in the bar above, its keyboard opens on
+//      OK, a letter typed on it finds the library's titles, and the focus
+//      stays on the keyboard;
+//   4. no error reached the page on the way.
+// A picture of each step is written into the folder given with --out.
+//
+// Usage: node tests/old-engine/check.mjs <chrome or content_shell> [--out <dir>]
+// Under Linux without a display, run it with xvfb-run.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+
+const args = process.argv.slice(2);
+const chrome = args[0];
+const outAt = args.indexOf('--out');
+const out = outAt >= 0 ? args[outAt + 1] : join(tmpdir(), 'old-engine');
+if (!chrome) {
+  console.error('usage: node tests/old-engine/check.mjs <chrome> [--out <dir>]');
+  process.exit(2);
+}
+mkdirSync(out, { recursive: true });
+
+const DIST = join(import.meta.dirname, '..', '..', 'dist');
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json',
+  '.woff2': 'font/woff2',
+};
+
+// A library of made-up titles, as chino-api answers it: search finds them,
+// Home shows none (where the focus starts is then the search field above).
+const films = Array.from({ length: 6 }, (_, i) => ({ id: `film-${i + 1}`, type: 'movie', title: `Film ${i + 1}`, year: 2001 + i }));
+const API = {
+  '/api/healthz': { status: 'ok' },
+  '/api/config': { features: {} },
+  '/api/v1/items': { items: [] },
+  '/api/v1/genres': { genres: [] },
+  '/api/v1/me/continue-watching': { items: [] },
+  '/api/v1/me/watchlists': { lists: [] },
+  '/api/v1/notices': { available: true, notices: [], unread: 0 },
+  '/api/v1/search': { items: films.slice(0, 4), people: [] },
+};
+
+async function answer(req, res) {
+  const url = new URL(req.url ?? '/', 'http://app');
+  if (url.pathname.startsWith('/api/')) {
+    const body = API[url.pathname];
+    res.writeHead(body ? 200 : 404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body ?? { error: 'not_found' }));
+    return;
+  }
+  // The app's files as a TV holds them: every path that isn't one is the app.
+  const path = decodeURIComponent(url.pathname);
+  const asset = path.lastIndexOf('/assets/');
+  const name = asset >= 0 ? path.slice(asset + 1) : 'index.html';
+  try {
+    const body = await readFile(join(DIST, normalize(name).replace(/^(\.\.[/\\])+/, '')));
+    res.writeHead(200, { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(body);
+  } catch {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('not found');
+  }
+}
+
+const listen = (server) => new Promise((done) => server.listen(0, '127.0.0.1', () => done(server.address().port)));
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** A port nobody listens on now. */
+async function freePort() {
+  const probe = createServer();
+  const port = await listen(probe);
+  await new Promise((done) => probe.close(done));
+  return port;
+}
+
+/** The DevTools protocol of one page: send() and what the page reported. */
+async function connect(port) {
+  let target;
+  let last = 'nothing';
+  // An old engine in a container takes its time the first time it starts.
+  for (let end = Date.now() + 90000; !target && Date.now() < end; ) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+      last = JSON.stringify(list).slice(0, 300);
+      target = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+    } catch (err) {
+      last = err instanceof Error ? `${err.message} ${err.cause ?? ''}` : String(err);
+    }
+    if (!target) await pause(250);
+  }
+  if (!target) throw new Error(`the browser opened no page to drive (it answered: ${last})`);
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((done, fail) => {
+    socket.onopen = done;
+    socket.onerror = () => fail(new Error('the page refused the DevTools connection'));
+  });
+  let id = 0;
+  const waiting = new Map();
+  const errors = [];
+  socket.onmessage = (message) => {
+    const m = JSON.parse(String(message.data));
+    if (m.id && waiting.has(m.id)) {
+      const { done, fail } = waiting.get(m.id);
+      waiting.delete(m.id);
+      if (m.error) fail(new Error(`${m.error.message}`));
+      else done(m.result);
+    } else if (m.method === 'Runtime.exceptionThrown') {
+      const d = m.params.exceptionDetails;
+      errors.push(`uncaught: ${d.exception?.description ?? d.text} (${d.url ?? ''}:${d.lineNumber})`);
+    } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+      errors.push(`console.error: ${m.params.args.map((a) => a.value ?? a.description ?? '').join(' ')}`);
+    }
+  };
+  const send = (method, params = {}) =>
+    new Promise((done, fail) => {
+      id += 1;
+      const at = id;
+      const late = setTimeout(() => {
+        waiting.delete(at);
+        fail(new Error(`${method} had no answer within 15 s`));
+      }, 15000);
+      waiting.set(at, { done: (r) => (clearTimeout(late), done(r)), fail: (e) => (clearTimeout(late), fail(e)) });
+      socket.send(JSON.stringify({ id: at, method, params }));
+    });
+  return { send, errors, close: () => socket.close() };
+}
+
+const KEYS = {
+  left: { key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
+  up: { key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 },
+  right: { key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 },
+  down: { key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 },
+  ok: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 },
+};
+
+async function main() {
+  const server = createServer((req, res) => void answer(req, res));
+  const appPort = await listen(server);
+  const origin = `http://127.0.0.1:${appPort}`;
+  const debugPort = await freePort();
+  const profile = mkdtempSync(join(tmpdir(), 'old-engine-'));
+  const browser = spawn(
+    chrome,
+    [
+      `--remote-debugging-port=${debugPort}`,
+      `--user-data-dir=${profile}`,
+      // The content shell's own words for the profile and the window.
+      `--data-path=${profile}`,
+      '--content-shell-host-window-size=1920x1080',
+      '--no-sandbox',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      '--disable-background-networking',
+      '--disable-sync',
+      '--disable-translate',
+      '--disable-dev-shm-usage',
+      '--lang=en-GB',
+      '--window-size=1920,1080',
+      // More for a browser of today, such as --headless when it runs beside
+      // the old engines: OLD_ENGINE_ARGS, split at spaces.
+      ...(process.env.OLD_ENGINE_ARGS ?? '').split(' ').filter(Boolean),
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  );
+  let browserLog = '';
+  browser.stderr.on('data', (d) => (browserLog = (browserLog + d).slice(-8000)));
+
+  const steps = [];
+  let failed = false;
+  let page;
+  const step = (what, ok, more = '') => {
+    if (process.env.OLD_ENGINE_DEBUG) console.error(`${ok ? 'ok' : 'FAIL'} ${what} ${more}`);
+    steps.push(`${ok ? 'ok  ' : 'FAIL'} ${what}${more ? `: ${more}` : ''}`);
+    if (!ok) failed = true;
+    return ok;
+  };
+
+  try {
+    page = await connect(debugPort);
+    const { send } = page;
+    const version = await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json();
+    // The content shell names no browser, only its Blink's commit.
+    steps.push(`     engine: ${version.Browser || `content shell, Blink ${version['WebKit-Version']}`}`);
+    await send('Runtime.enable');
+    await send('Page.enable');
+    // A TV's screen: 1920 × 1080 at one device pixel per CSS pixel.
+    await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false, fitWindow: false });
+
+    const evaluate = async (expression) => {
+      const r = await send('Runtime.evaluate', { expression, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      return r.result.value;
+    };
+    /** Polls `expression` until it gives something truthy, at most `ms`. */
+    const until = async (expression, ms = 20000) => {
+      const end = Date.now() + ms;
+      for (;;) {
+        const value = await evaluate(expression).catch(() => undefined);
+        if (value) return value;
+        if (Date.now() > end) return value;
+        await pause(100);
+      }
+    };
+    const FOCUSED = `(function () {
+      var el = document.querySelector('[data-focused="true"]');
+      return el ? (el.getAttribute('aria-label') || el.textContent || '').trim() : '';
+    })()`;
+    const focusedIs = (name, ms) => until(`${FOCUSED} === ${JSON.stringify(name)}`, ms);
+    const press = async (key) => {
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...KEYS[key], nativeVirtualKeyCode: KEYS[key].windowsVirtualKeyCode });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...KEYS[key], nativeVirtualKeyCode: KEYS[key].windowsVirtualKeyCode });
+    };
+    const picture = async (name) => {
+      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(join(out, `${name}.png`), Buffer.from(data, 'base64'));
+    };
+
+    // A TV with this server added and one account signed in.
+    await send('Page.navigate', { url: `${origin}/` });
+    // Loaded from the app's origin, not the blank page it starts on.
+    await until(`location.origin === ${JSON.stringify(origin)} && document.readyState === "complete"`);
+    await evaluate(`(function () {
+      localStorage.clear();
+      var api = ${JSON.stringify(`${origin}/api`)};
+      localStorage.setItem('chino.serverConfig', JSON.stringify({ apiBase: api, issuer: api + '/issuer', clientId: 'chino',
+        deviceAuthEndpoint: api + '/issuer/device', tokenEndpoint: api + '/issuer/token' }));
+      localStorage.setItem('chino.auth.accounts.v1', JSON.stringify({ activeSub: 'viewer', accounts: [{ sub: 'viewer', name: 'Viewer',
+        accessToken: 'token-viewer', refreshToken: 'refresh-viewer', expiresAt: Date.now() + 365 * 24 * 3600 * 1000 }] }));
+      return true;
+    })()`);
+    await send('Page.navigate', { url: `${origin}/` });
+
+    // 1. It starts: Home and its rail are drawn.
+    const started = await until(`!!document.querySelector('nav [aria-label="Settings"]')`);
+    await picture('1-home');
+    if (!step('Home is drawn with its rail', !!started, started ? '' : 'the screen stays blank')) return;
+
+    // 2. The arrows move the focus: into the rail, and down it; and what has
+    // the focus wears the outline.
+    await press('left');
+    await press('down');
+    step("LEFT then DOWN: the focus is on the rail's Home", !!(await focusedIs('Home')), await evaluate(FOCUSED));
+    const ring = await evaluate(`(function () {
+      var el = document.querySelector('[data-focused="true"]');
+      if (!el) return 'nothing focused';
+      var s = getComputedStyle(el);
+      return s.outlineStyle + ' ' + s.outlineWidth + ' ' + s.outlineColor;
+    })()`);
+    step('what has the focus wears the outline', /^solid 3px rgb\(88, 166, 255\)$/.test(ring), ring);
+    await press('down');
+    step('DOWN: the focus moves on to Movies', !!(await focusedIs('Movies')), await evaluate(FOCUSED));
+    await picture('2-rail');
+
+    // 3. Search: its field in the bar above, OK opens it.
+    await press('up');
+    await press('up');
+    for (let i = 0; i < 4 && (await evaluate(FOCUSED)) !== 'Search movies, shows…'; i++) await press('right');
+    if (!step('UP and RIGHT reach the search field', !!(await focusedIs('Search movies, shows…')), await evaluate(FOCUSED))) return;
+    await press('ok');
+    step('OK opens search', !!(await until('location.pathname === "/search"')), await evaluate('location.pathname'));
+    await focusedIs('Search movies, shows…');
+    await press('ok');
+    const keyboard = await until(`!!document.querySelector('[data-focus-layer]') && ${FOCUSED} === '1'`);
+    if (!step('OK on the field opens the keyboard on its first key', !!keyboard, await evaluate(FOCUSED))) return;
+    // From "1" to "f": two rows down, three keys right.
+    for (const key of ['down', 'down', 'right', 'right', 'right']) await press(key);
+    step('the arrows walk the keyboard to "f"', !!(await focusedIs('f')), await evaluate(FOCUSED));
+    await press('ok');
+    const results = await until(`(function () {
+      var h = Array.prototype.slice.call(document.querySelectorAll('h1, h2, h3'));
+      return h.some(function (el) { return /4 results for/.test(el.textContent || ''); });
+    })()`);
+    await picture('3-search');
+    step('the letter typed finds the library\'s four titles', !!results);
+    step('the focus stays on the key typed', (await evaluate(FOCUSED)) === 'f', await evaluate(FOCUSED));
+  } catch (err) {
+    step('the check ran', false, err instanceof Error ? err.message : String(err));
+  } finally {
+    if (page) {
+      step('no error reached the page', page.errors.length === 0, page.errors.slice(0, 5).join(' | '));
+      page.close();
+    }
+    browser.kill('SIGTERM');
+    server.close();
+    await pause(300);
+    rmSync(profile, { recursive: true, force: true });
+    console.log(steps.join('\n'));
+    if (failed && browserLog) console.log(`--- the browser's last words:\n${browserLog}`);
+    process.exit(failed ? 1 : 0);
+  }
+}
+
+void main();

@@ -157,7 +157,7 @@ export default function NoticesScreen(): JSX.Element {
             ) : !list.available ? null : list.notices.length === 0 ? (
               <p className="mt-8 text-muted">No notices. An addon you use can tell you something here.</p>
             ) : (
-              <ul className="flex flex-col gap-4">
+              <ul className="flex flex-col space-y-4">
                 {list.notices.map((n) => (
                   <NoticeRow
                     key={n.id}
@@ -208,15 +208,15 @@ function NoticeRow({
   const unread = notice.readAt === null;
   const age = ageText(notice.createdAt, now);
   return (
-    <li className="flex items-start gap-4">
+    <li className="flex items-start space-x-4">
       <div
         ref={row.ref}
         data-focused={row.focused}
-        className={`flex min-w-0 flex-1 cursor-default select-none flex-col gap-1 border-l-4 px-5 py-4 transition-colors ${
+        className={`flex min-w-0 flex-1 cursor-default select-none flex-col space-y-1 border-l-4 px-5 py-4 transition-colors ${
           unread ? 'border-accent' : 'border-transparent'
         } ${row.focused ? 'bg-surface-2' : 'bg-surface'}`}
       >
-        <div className="flex items-center gap-2 text-base text-muted">
+        <div className="flex items-center space-x-2 text-base text-muted">
           <span className="truncate">{fromText(notice)}</span>
           {age ? <span className="shrink-0">· {age}</span> : null}
         </div>
@@ -227,7 +227,7 @@ function NoticeRow({
           <p className="whitespace-pre-line break-words text-lg text-muted">{notice.body}</p>
         ) : null}
         {leads ? (
-          <span className="mt-1 inline-flex items-center text-base text-accent" data-leads="">
+          <span className="!mt-2 inline-flex items-center text-base text-accent" data-leads="">
             {leads}
             <ChevronRight className="ml-1 h-4 w-4" />
           </span>
@@ -237,7 +237,7 @@ function NoticeRow({
         ref={del.ref}
         data-focused={del.focused}
         aria-label={`Delete notice: ${notice.title}`}
-        className={`inline-flex shrink-0 cursor-default select-none items-center gap-2 rounded-full px-4 py-2 text-base text-red transition-colors ${
+        className={`inline-flex shrink-0 cursor-default select-none items-center space-x-2 rounded-full px-4 py-2 text-base text-red transition-colors ${
           del.focused ? 'bg-surface-2' : 'bg-surface'
         }`}
       >
@@ -255,11 +255,11 @@ function ReadAllButton({ onEnter }: { onEnter: () => void }): JSX.Element {
     <div
       ref={ref}
       data-focused={focused}
-      className={`inline-flex cursor-default select-none items-center gap-2 rounded-full border px-5 py-2.5 text-lg transition-colors ${
+      className={`inline-flex cursor-default select-none items-center rounded-full border px-5 py-2.5 text-lg transition-colors ${
         focused ? 'border-accent bg-surface-2 text-accent' : 'border-border-2 bg-surface text-text'
       }`}
     >
-      <CheckCheck className="h-5 w-5" />
+      <CheckCheck className="mr-2 h-5 w-5" />
       Mark All Read
     </div>
   );

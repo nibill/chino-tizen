@@ -33,13 +33,13 @@ export default function AccountPickerScreen(): JSX.Element {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-12">
+    <div className="flex min-h-screen flex-col items-center justify-center p-12">
       <h1 className="text-4xl font-semibold text-text">Who&apos;s watching?</h1>
-      <p className="text-sm text-muted">
+      <p className="mt-8 text-sm text-muted">
         Press the red button on an account to remove it.
       </p>
 
-      <div className="flex flex-wrap items-center justify-center gap-8 pt-4">
+      <div className="mt-8 flex flex-wrap items-center justify-center !-mb-8 !-mr-8 [&>*]:mb-8 [&>*]:mr-8 pt-4">
         {accounts.map((account, i) => (
           <AccountTile
             key={account.sub}
@@ -85,7 +85,7 @@ function AccountTile({ account, autoFocus, onSelect, onRemove }: AccountTileProp
       ref={ref}
       type="button"
       data-focused={focused}
-      className="flex w-40 flex-col items-center gap-3 rounded-2xl p-2 outline-none"
+      className="flex w-40 flex-col items-center space-y-3 rounded-2xl p-2 outline-none"
     >
       <AccountAvatar name={account.name} email={account.email} size={8} />
       <span className="max-w-full truncate text-lg font-medium text-text">{account.name}</span>
@@ -100,7 +100,7 @@ function AddAccountTile({ onSelect }: { onSelect: () => void }): JSX.Element {
       ref={ref}
       type="button"
       data-focused={focused}
-      className="flex w-40 flex-col items-center gap-3 rounded-2xl p-2 outline-none"
+      className="flex w-40 flex-col items-center space-y-3 rounded-2xl p-2 outline-none"
     >
       <div className="flex h-32 w-32 items-center justify-center rounded-full bg-surface-2">
         <Plus size={48} className="text-text" />
@@ -127,7 +127,7 @@ function ConfirmRemoveDialog({ account, onConfirm, onDismiss }: ConfirmRemoveDia
         <p className={QUESTION_TEXT}>
           You&apos;ll need to sign in again to use this account on this TV.
         </p>
-        <div className="flex gap-3">
+        <div className="flex space-x-3">
           <FocusButton onEnter={onDismiss} autoFocus>
             Cancel
           </FocusButton>

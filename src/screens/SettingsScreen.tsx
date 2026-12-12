@@ -112,7 +112,7 @@ export default function SettingsScreen(): JSX.Element {
         <div className="flex-1 overflow-y-auto px-12 py-8">
           <h1 className="mb-8 text-4xl font-bold">Settings</h1>
 
-          <div className="flex max-w-3xl flex-col gap-8">
+          <div className="flex max-w-3xl flex-col space-y-8">
             <Section
               title="Binge watching"
               subtitle="Skip recurring parts back-to-back without leaving the player. A short countdown gives you a chance to cancel before each skip fires."
@@ -181,7 +181,7 @@ export default function SettingsScreen(): JSX.Element {
                     <span className="text-base text-muted">{account.email}</span>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center space-x-3">
                   <ActionButton
                     label="Switch account"
                     icon={<Users className="h-5 w-5" />}
@@ -321,7 +321,7 @@ function Section({
   children: React.ReactNode;
 }): JSX.Element {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col space-y-3">
       <h2 className="text-2xl font-semibold">{title}</h2>
       <p className="text-base text-muted">{subtitle}</p>
       <div className="flex flex-col rounded-xl bg-surface py-2">{children}</div>
@@ -360,11 +360,11 @@ function ActionButton({
     <div
       ref={ref}
       data-focused={focused}
-      className={`inline-flex cursor-default select-none items-center gap-2 rounded-lg px-5 py-2.5 text-lg font-medium transition-colors ${
+      className={`inline-flex cursor-default select-none items-center rounded-lg px-5 py-2.5 text-lg font-medium transition-colors ${
         focused ? 'bg-accent text-bg' : 'bg-surface-2 text-text'
       }`}
     >
-      {icon ? <span className="inline-flex shrink-0">{icon}</span> : null}
+      {icon ? <span className="mr-2 inline-flex shrink-0">{icon}</span> : null}
       {label}
     </div>
   );
@@ -384,7 +384,7 @@ function ToggleRow({
 }): JSX.Element {
   const { ref, focused } = useFocusable({ onEnter: () => onChange(!value) });
   return (
-    <div className="flex items-center gap-6 px-5 py-4">
+    <div className="flex items-center space-x-6 px-5 py-4">
       <div className="flex flex-1 flex-col">
         <span className="font-medium">{label}</span>
         <span className="text-base text-muted">{help}</span>
@@ -424,12 +424,12 @@ function StepperRow({
   const dec = useFocusable({ onEnter: () => onChange(Math.max(min, value - 1)) });
   const inc = useFocusable({ onEnter: () => onChange(Math.min(max, value + 1)) });
   return (
-    <div className="flex items-center gap-6 px-5 py-4">
+    <div className="flex items-center space-x-6 px-5 py-4">
       <div className="flex flex-1 flex-col">
         <span className="font-medium">{label}</span>
         <span className="text-base text-muted">{help}</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center space-x-3">
         <StepChip refFn={dec.ref} focused={dec.focused} disabled={value <= min}>
           <Minus className="h-5 w-5" />
         </StepChip>
@@ -485,7 +485,7 @@ function LangPickerRow({
 }): JSX.Element {
   const selected = value ?? sentinel;
   return (
-    <div className="flex flex-wrap gap-3 px-5 py-4">
+    <div className="flex flex-wrap !-mb-3 !-mr-3 [&>*]:mb-3 [&>*]:mr-3 px-5 py-4">
       {options.map((opt) => {
         const on = selected === opt.code;
         return (

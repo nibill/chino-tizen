@@ -17,6 +17,10 @@
 //
 // draws one of the parts of an addon's actions alone, over a page of the
 // app's colour, as a page shows it (@/components/addons/AddonActions).
+//
+//   /harness/?frame=rail
+//
+// is the rail's focus beside a made-up page (railFrame.tsx).
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@/index.css';
@@ -29,6 +33,7 @@ import { AddonContent, PageShown, useContentPlace } from '@/components/addons/Ad
 import { AddonHeading } from '@/components/addons/AddonTemplates';
 import { AddonQuestion, AddonToaster, AddonWarning, RowActions } from '@/components/addons/AddonActions';
 import type { ContentAction, ListItem } from '@/lib/contributionContent';
+import { RailFrame } from './railFrame';
 
 const params = new URLSearchParams(window.location.search);
 const ADDON = params.get('addon') ?? 'sample';
@@ -109,6 +114,7 @@ function Part({ part }: { part: string }) {
 }
 
 const PART = params.get('part');
+const FRAME = params.get('frame');
 
 (window as unknown as { accounts: unknown }).accounts = {
   choose: (sub: string) => authStore.setActive(sub),
@@ -125,7 +131,7 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <FocusProvider>
-      <AuthProvider>{PART ? <Part part={PART} /> : <Harness />}</AuthProvider>
+      <AuthProvider>{FRAME === 'rail' ? <RailFrame params={params} /> : PART ? <Part part={PART} /> : <Harness />}</AuthProvider>
     </FocusProvider>,
   );
 }

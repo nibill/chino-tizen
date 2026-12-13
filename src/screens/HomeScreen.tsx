@@ -91,14 +91,19 @@ export default function HomeScreen(): JSX.Element {
 
   // BACK on Home = exit the app. Home is the root destination (androidtv pops
   // the whole back stack here); there's nowhere to go back to. Guarded so it's
-  // a no-op off-device (browser dev).
-  useRemoteKey(TVKey.BACK, () => {
-    try {
-      window.tizen?.application?.getCurrentApplication().exit();
-    } catch {
-      /* off-device / browser dev — nothing to exit */
-    }
-  });
+  // a no-op off-device (browser dev). It says so: from an open rail the app
+  // is never left.
+  useRemoteKey(
+    TVKey.BACK,
+    () => {
+      try {
+        window.tizen?.application?.getCurrentApplication().exit();
+      } catch {
+        /* off-device / browser dev — nothing to exit */
+      }
+    },
+    { leavesApp: true },
+  );
 
   useEffect(() => {
     let cancelled = false;

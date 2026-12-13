@@ -49,6 +49,21 @@
 // element with `data-focus-layer` is in the page, only what is in it takes the
 // focus, whoever asks for it. An arrow at its edge stays in it, and what
 // arrives behind it waits until it closes.
+//
+// The TV's rail (docs/chino, the frame, 2.5; change 2.C7) is a region of its
+// own, `data-focus-rail`: it is open exactly while one of its items has the
+// focus, and the region says so (`data-rail-open`, and useRailOpen()). The
+// page is everything else. Its keys (@/lib/railKeys) come before the
+// screen's own: only a fresh Left from a page item with nothing left of it
+// on the page opens it, onto its item marked `data-focus-enter`; the page's
+// arrows never reach it, nor its arrows the page; Right and BACK close it,
+// back on the page item the Left came from, else on the screen's first focus
+// - the item marked `data-focus-first`, or the first in it, else the page's
+// first item. OK on its current item (`aria-current="page"`) first puts the
+// focus there. A rail item that goes while it has the focus hands it on to
+// the next item below it, else the one above. A screen whose BACK leaves the
+// app says so (useRemoteKey's `leavesApp`): from an open rail it does
+// nothing.
 
 import {
   createContext,
@@ -61,6 +76,7 @@ import {
 } from 'react';
 import { nextPlaced, type Placed } from '@/lib/focusLines';
 import { OkPresses } from '@/lib/okPresses';
+import { RailKeys, type RailKey, type RailMove } from '@/lib/railKeys';
 import { TVKey } from './keys';
 
 /* ──────────────────────────────  Types  ────────────────────────────────── */
@@ -83,6 +99,8 @@ interface RemoteSub {
   /** Key codes this subscriber listens for. */
   codes: number[];
   handler: (e: KeyboardEvent) => void;
+  /** Its BACK leaves the app. */
+  leavesApp: () => boolean;
 }
 
 /* The public engine surface shared through context. It is intentionally plain
@@ -108,6 +126,10 @@ interface FocusEngine {
   currentKey(): string | undefined;
   /** How often an arrow moved the focus. */
   moves(): number;
+  /** Whether the rail is open: one of its items has the focus. */
+  railOpen(): boolean;
+  /** Told each time the rail opens or closes. */
+  subscribeRail(cb: (open: boolean) => void): () => void;
 }
 
 /* ───────────────────────────  Geometry helpers  ─────────────────────────── */
@@ -211,6 +233,34 @@ const isNavCode = (code: number): boolean =>
   code === TVKey.DOWN ||
   code === TVKey.ENTER;
 
+/** The rail's region that holds `el`; null for none. */
+const railOf = (el: Element): Element | null => el.closest('[data-focus-rail]');
+
+/** Of the keys the rail answers, the one `e` is; null for another. OK is
+ *  the remote's (and a keyboard's) Enter, not the number pad's. */
+function railKeyOf(e: KeyboardEvent): RailKey | null {
+  switch (e.keyCode || e.which) {
+    case TVKey.LEFT:
+      return 'left';
+    case TVKey.UP:
+      return 'up';
+    case TVKey.RIGHT:
+      return 'right';
+    case TVKey.DOWN:
+      return 'down';
+    case TVKey.ENTER:
+      return e.code === 'NumpadEnter' ? 'enter' : 'ok';
+    case TVKey.BACK:
+      return 'back';
+    default:
+      return null;
+  }
+}
+
+/** `list` in the order of the page. */
+const inPageOrder = <T extends { el: HTMLElement }>(list: T[]): T[] =>
+  list.slice().sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+
 /**
  * Score a candidate rect against the origin rect for movement in `dir`.
  * Lower is better; Infinity means "not a candidate in this direction".
@@ -284,6 +334,16 @@ function createDriver(): FocusDriver {
   const ok = new OkPresses<HTMLElement>();
   // The screen shown: another after each navigation.
   let screen = 0;
+  const rail = new RailKeys();
+  // The page item a fresh Left opened the rail from, to come back to; null
+  // where the rail was opened another way.
+  let cameFrom: HTMLElement | null = null;
+  // The rail's region that is open; null while it is closed.
+  let openRail: Element | null = null;
+  // The open rail's items as last seen, top to bottom: where the one with
+  // the focus goes, the next one takes it.
+  let railShown: HTMLElement[] = [];
+  const railWatchers = new Set<(open: boolean) => void>();
 
   /** The focused item, as OK sees it: null for nothing, or nothing that
    *  takes OK. */
@@ -305,10 +365,25 @@ function createDriver(): FocusDriver {
     if (set) for (const cb of set) cb(focused);
   };
 
+  /** The rail opens where the focus went into it, and closes where it left
+   *  it: in the same step as the focus. */
+  const railFollows = () => {
+    const region = currentEl ? railOf(currentEl) : null;
+    if (region) railShown = railItems(region).map((f) => f.el);
+    if (region === openRail) return;
+    if (openRail) openRail.removeAttribute('data-rail-open');
+    if (region) region.setAttribute('data-rail-open', 'true');
+    else cameFrom = null;
+    const was = openRail !== null;
+    openRail = region;
+    if (was !== (region !== null)) for (const cb of railWatchers) cb(region !== null);
+  };
+
   const setCurrent = (el: HTMLElement | null, scroll: boolean) => {
     if (el === currentEl) return;
     const prev = currentEl;
     currentEl = el;
+    railFollows();
     if (prev) {
       prev.removeAttribute('data-focused');
       notify(prev, false);
@@ -329,6 +404,30 @@ function createDriver(): FocusDriver {
       out.push(f);
     }
     return out;
+  };
+
+  /** What may take the focus on the page: anything but the rail. */
+  const pageCandidates = (): Focusable[] => candidates().filter((f) => !railOf(f.el));
+
+  /** What may take the focus in the rail `region`, top to bottom. */
+  const railItems = (region: Element): Focusable[] => inPageOrder(candidates().filter((f) => region.contains(f.el)));
+
+  /** Whether `el` may take the focus now. */
+  const usable = (el: HTMLElement | null): el is HTMLElement => {
+    const f = el ? registry.get(el) : undefined;
+    return !!f && !f.disabled && isVisible(f.el) && inReach(f.el);
+  };
+
+  /** The rail's item it opens onto (`data-focus-enter`: the current item,
+   *  else home), else its first; null where no rail is in reach. */
+  const railLanding = (): HTMLElement | null => {
+    const regions = document.querySelectorAll('[data-focus-rail]');
+    for (let i = 0; i < regions.length; i++) {
+      const items = railItems(regions[i]);
+      const marked = items.find((f) => f.el.hasAttribute('data-focus-enter'));
+      if (marked || items.length > 0) return (marked ?? items[0]).el;
+    }
+    return null;
   };
 
   /** First focusable in reading order (top-to-bottom, then left-to-right) —
@@ -384,29 +483,9 @@ function createDriver(): FocusDriver {
     return to >= 0;
   };
 
-  const move = (dir: Direction): boolean => {
-    const list = candidates();
-    if (list.length === 0) return false;
-
-    // Nothing focused (or the focused node went away, or a layer covers it) →
-    // engage the first focusable so a stray arrow always lands somewhere.
-    if (!currentEl || !registry.has(currentEl) || !isVisible(currentEl) || !inReach(currentEl)) {
-      const first = pickFirst(list);
-      if (first) {
-        moves++;
-        setCurrent(first.el, true);
-        return true;
-      }
-      return false;
-    }
-
-    const lines = dir === 'up' || dir === 'down' ? currentEl.closest('[data-focus-lines]') : null;
-    if (lines && moveInLines(lines, list, dir as 'up' | 'down')) return true;
-    // The last line keeps DOWN: what lies lower elsewhere - the rail - is no
-    // line of the screen's.
-    if (lines && dir === 'down') return false;
-
-    const origin = rectOf(currentEl);
+  /** The nearest of `list` from what has the focus in `dir`; null for none. */
+  const nearest = (list: Focusable[], dir: Direction): HTMLElement | null => {
+    const origin = rectOf(currentEl!);
     let best: HTMLElement | null = null;
     let bestScore = Infinity;
     for (const f of dir === 'down' ? enteredDown(list) : list) {
@@ -417,7 +496,37 @@ function createDriver(): FocusDriver {
         best = f.el;
       }
     }
-    if (best && bestScore < Infinity) {
+    return bestScore < Infinity ? best : null;
+  };
+
+  /** An arrow on the page: it moves among the page's items, never into the
+   *  rail (which only a fresh Left opens: @/lib/railKeys). */
+  const move = (dir: Direction): boolean => {
+    const list = pageCandidates();
+
+    // Nothing focused (or the focused node went away, or a layer covers it) →
+    // engage the first focusable so a stray arrow always lands somewhere: the
+    // page's, else the rail's item it opens onto.
+    if (!currentEl || !registry.has(currentEl) || !isVisible(currentEl) || !inReach(currentEl)) {
+      const first = pickFirst(list);
+      const to = first ? first.el : railLanding();
+      if (to) {
+        moves++;
+        setCurrent(to, true);
+        return true;
+      }
+      return false;
+    }
+    if (list.length === 0) return false;
+
+    const lines = dir === 'up' || dir === 'down' ? currentEl!.closest('[data-focus-lines]') : null;
+    if (lines && moveInLines(lines, list, dir as 'up' | 'down')) return true;
+    // The last line keeps DOWN: what lies lower elsewhere - the rail - is no
+    // line of the screen's.
+    if (lines && dir === 'down') return false;
+
+    const best = nearest(list, dir);
+    if (best) {
       moves++;
       setCurrent(best, true);
       return true;
@@ -425,17 +534,128 @@ function createDriver(): FocusDriver {
     return false;
   };
 
+  /** The screen's first focus: what it marks as such (`data-focus-first`),
+   *  or the first item in what it marks; else the page's first item. Null
+   *  where nothing on the page can take the focus. */
+  const firstFocus = (): HTMLElement | null => {
+    const page = pageCandidates();
+    const marks = document.querySelectorAll('[data-focus-first]');
+    for (let i = 0; i < marks.length; i++) {
+      const mark = marks[i] as HTMLElement;
+      const own = page.find((f) => f.el === mark);
+      const first = own ?? pickFirst(page, mark);
+      if (first) return first.el;
+    }
+    const first = pickFirst(page);
+    return first ? first.el : null;
+  };
+
+  /** What the rail's keys need to know of the screen now. */
+  const sceneFor = (key: RailKey) => {
+    const open = usable(currentEl) && railOf(currentEl) !== null;
+    const landing = open || key !== 'left' ? null : railLanding();
+    let backLeaves = false;
+    if (key === 'back') {
+      for (let i = remoteSubs.length - 1; i >= 0; i--) {
+        if (remoteSubs[i].codes.indexOf(TVKey.BACK) >= 0) {
+          backLeaves = remoteSubs[i].leavesApp();
+          break;
+        }
+      }
+    }
+    return {
+      open,
+      rail: open || landing !== null,
+      // Nothing focused: the page's first item takes the arrow.
+      pageLeft: landing !== null && (!usable(currentEl) || nearest(pageCandidates(), 'left') !== null),
+      pageTakes: open && firstFocus() !== null,
+      backLeaves,
+    };
+  };
+
+  /** Out of the rail, back on the page: on the item the rail was opened
+   *  from, else the screen's first focus. False where nothing on the page
+   *  can take it. */
+  const closeRail = (toFirst: boolean): boolean => {
+    const to = !toFirst && usable(cameFrom) ? cameFrom : firstFocus();
+    if (!to) return false;
+    moves++;
+    setCurrent(to, true);
+    return true;
+  };
+
+  /** What the rail's keys came to. */
+  const railDoes = (does: RailMove): void => {
+    const at = currentEl;
+    switch (does) {
+      case 'open': {
+        const landing = railLanding();
+        if (!landing) return;
+        moves++;
+        setCurrent(landing, false);
+        cameFrom = usable(at) ? at : null;
+        return;
+      }
+      case 'up':
+      case 'down': {
+        const region = at ? railOf(at) : null;
+        if (!region) return;
+        const items = railItems(region);
+        const i = items.findIndex((f) => f.el === at);
+        const to = items[does === 'up' ? i - 1 : i + 1];
+        if (i < 0 || !to) return;
+        moves++;
+        setCurrent(to.el, false);
+        return;
+      }
+      case 'close':
+        closeRail(false);
+        return;
+      case 'ok': {
+        const entry = at ? registry.get(at) : undefined;
+        if (!entry || entry.disabled) return;
+        // On the current item the view starts over: the focus first goes to
+        // the screen's first focus, which closes the rail.
+        if (at!.getAttribute('aria-current') === 'page') closeRail(true);
+        ok.lost();
+        entry.onEnter?.();
+        return;
+      }
+      default:
+        return;
+    }
+  };
+
   const engine: FocusEngine = {
     register(f) {
       registry.set(f.el, f);
     },
     unregister(el) {
+      // The rail as it shows now, where the item going is still in it.
+      const region = currentEl === el ? railOf(el) : null;
+      if (region && el.isConnected) railShown = railItems(region).map((f) => f.el);
       registry.delete(el);
       watchers.delete(el);
-      // Don't auto-jump elsewhere on unmount — let the screen's autoFocus or the
-      // next arrow press re-establish focus. Just clear the pointer so a stale
-      // node is never treated as current.
-      if (currentEl === el) currentEl = null;
+      if (cameFrom === el) cameFrom = null;
+      if (currentEl !== el) return;
+      // A rail item that goes while it has the focus hands it on, in the same
+      // step: to the next item below it as the rail showed them, else the one
+      // above; the rail stays open.
+      const at = railShown.indexOf(el);
+      if (at >= 0) {
+        const below = railShown.slice(at + 1).filter((item) => usable(item));
+        const above = railShown.slice(0, at).filter((item) => usable(item));
+        const to = below.length > 0 ? below[0] : above[above.length - 1];
+        if (to) {
+          setCurrent(to, false);
+          return;
+        }
+      }
+      // Elsewhere, don't auto-jump on unmount — let the screen's autoFocus or
+      // the next arrow press re-establish focus. Just clear the pointer so a
+      // stale node is never treated as current.
+      currentEl = null;
+      railFollows();
     },
     update(el, patch) {
       const entry = registry.get(el);
@@ -455,7 +675,9 @@ function createDriver(): FocusDriver {
       return false;
     },
     focusFirst(within) {
-      const f = pickFirst(candidates(), within);
+      // Without a part to look in, the page's first item: not the rail's.
+      const page = within ? [] : pageCandidates();
+      const f = pickFirst(page.length > 0 ? page : candidates(), within);
       if (f) {
         setCurrent(f.el, true);
         return true;
@@ -486,10 +708,28 @@ function createDriver(): FocusDriver {
     },
     currentKey: () => (currentEl ? registry.get(currentEl)?.focusKey : undefined),
     moves: () => moves,
+    railOpen: () => openRail !== null,
+    subscribeRail(cb) {
+      railWatchers.add(cb);
+      return () => {
+        railWatchers.delete(cb);
+      };
+    },
   };
 
   const handleKey = (e: KeyboardEvent) => {
     const code = e.keyCode || e.which;
+
+    // 0) The rail's keys, before the screen's: in the open rail every arrow,
+    //    OK and BACK is the rail's, and the keys it holds back until they
+    //    are let go do nothing anywhere.
+    const key = railKeyOf(e);
+    const does = key ? rail.keydown(key, e.repeat === true, sceneFor(key)) : 'pass';
+    if (does !== 'pass' && does !== 'open') {
+      e.preventDefault();
+      railDoes(does);
+      return;
+    }
 
     // 1) Remote subscribers (BACK / MEDIA / CHANNEL / custom) get first refusal.
     //    Most-recently-mounted wins (iterate from the end). A subscriber that
@@ -504,6 +744,14 @@ function createDriver(): FocusDriver {
         if (e.defaultPrevented) return;
         if (!isNavCode(code)) return;
       }
+    }
+
+    // A fresh Left with nothing left of it on the page, which the screen
+    // didn't take for itself, opens the rail.
+    if (does === 'open') {
+      e.preventDefault();
+      railDoes(does);
+      return;
     }
 
     // 2) Built-in spatial navigation for the D-pad arrows + ENTER.
@@ -532,6 +780,11 @@ function createDriver(): FocusDriver {
   };
 
   const handleKeyUp = (e: KeyboardEvent) => {
+    const key = railKeyOf(e);
+    if (key && rail.keyup(key) === 'drop') {
+      e.preventDefault();
+      return;
+    }
     if ((e.keyCode || e.which) !== TVKey.ENTER) return;
     const entry = okItem();
     okDoes(ok.keyup(entry ? entry.el : null, screen), entry, e);
@@ -541,7 +794,10 @@ function createDriver(): FocusDriver {
     engine,
     handleKey,
     handleKeyUp,
-    lostKeys: () => ok.lost(),
+    lostKeys: () => {
+      ok.lost();
+      rail.lost();
+    },
     screenChanged: () => {
       screen++;
     },
@@ -728,10 +984,17 @@ export function useFocusable(opts: UseFocusableOptions = {}): UseFocusableResult
 export function useRemoteKey(
   keyCode: number | number[],
   handler: (e: KeyboardEvent) => void,
+  opts: {
+    /** Its BACK leaves the app (home's): from an open rail, with nothing on
+     *  the page to go back to, BACK then does nothing. */
+    leavesApp?: boolean;
+  } = {},
 ): void {
   const engine = useEngine();
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
+  const leavesRef = useRef(false);
+  leavesRef.current = !!opts.leavesApp;
 
   // Stabilise the code list so an inline array literal doesn't churn the
   // subscription on every render.
@@ -742,10 +1005,25 @@ export function useRemoteKey(
     const sub: RemoteSub = {
       codes: codesKey.split(',').map(Number),
       handler: (e) => handlerRef.current(e),
+      leavesApp: () => leavesRef.current,
     };
     return engine.subscribeRemote(sub);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, codesKey]);
+}
+
+/* ─────────────────────────────  useRailOpen  ────────────────────────────── */
+
+/** Whether the rail is open: one of its items has the focus. */
+export function useRailOpen(): boolean {
+  const engine = useEngine();
+  const [open, setOpen] = useState(() => engine.railOpen());
+  useEffect(() => {
+    const off = engine.subscribeRail(setOpen);
+    setOpen(engine.railOpen());
+    return off;
+  }, [engine]);
+  return open;
 }
 
 /* ─────────────────────────  Imperative helpers  ─────────────────────────── */

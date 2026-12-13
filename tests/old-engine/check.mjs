@@ -290,8 +290,14 @@ async function main() {
     // 3. Search: its field in the bar above, OK opens it.
     await press('up');
     await press('up');
-    for (let i = 0; i < 4 && (await evaluate(FOCUSED)) !== 'Search movies, shows…'; i++) await press('right');
-    if (!step('UP and RIGHT reach the search field', !!(await focusedIs('Search movies, shows…')), await evaluate(FOCUSED))) return;
+    // The focus is polled, as every other step reads it: a single read that
+    // lagged a key would press Right once more than needed and pass the field.
+    let onField = !!(await focusedIs('Search movies, shows…', 2000));
+    for (let i = 0; i < 4 && !onField; i++) {
+      await press('right');
+      onField = !!(await focusedIs('Search movies, shows…', 2000));
+    }
+    if (!step('UP and RIGHT reach the search field', onField, await evaluate(FOCUSED))) return;
     await press('ok');
     step('OK opens search', !!(await until('location.pathname === "/search"')), await evaluate('location.pathname'));
     await focusedIs('Search movies, shows…');

@@ -70,6 +70,14 @@ test('2.C7: in the open rail a held Up or Down moves a row a repeat; a held OK a
   assert.equal(keys.keydown('down', false, OPEN), 'down');
   for (let i = 0; i < 5; i++) assert.equal(keys.keydown('down', true, OPEN), 'down');
   assert.equal(keys.keyup('down'), 'pass');
+  // An OK that went down on the page, its repeats reaching the open rail (the
+  // page's OK put the focus there): no item acts on them.
+  const held = new RailKeys();
+  assert.equal(held.keydown('ok', false, PAGE), 'pass');
+  assert.equal(held.keydown('ok', true, OPEN), 'drop');
+  assert.equal(held.keydown('ok', true, OPEN), 'drop');
+  assert.equal(held.keyup('ok'), 'pass');
+  assert.equal(held.keydown('ok', false, OPEN), 'ok');
 });
 
 test("2.C7: an OK that went down on the rail owns its repeats and its release wherever the focus goes", () => {

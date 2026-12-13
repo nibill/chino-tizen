@@ -34,6 +34,24 @@ const item = (page: Page, name: string) => page.locator(`[data-rail-item="${name
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 const names = (page: Page) => rail(page).getByRole('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
 
+/** Left, dispatched in the page as the remote sends it, and the movies row as
+ *  it is in the same step, before a frame is drawn. */
+async function moviesRowAtLeft(page: Page) {
+  return page.evaluate(() => {
+    const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'keyCode', { get: () => 37 });
+    window.dispatchEvent(e);
+    const row = document.querySelector('[data-rail-item="movies"]')!;
+    return {
+      transform: getComputedStyle(row).transform,
+      moving: row.getAnimations().map((a) => {
+        const t = a.effect!.getComputedTiming();
+        return { what: (a as CSSTransition).transitionProperty, duration: t.duration, easing: t.easing };
+      }),
+    };
+  });
+}
+
 test.beforeEach(async ({ context, page, baseURL }) => {
   await serve(context, page, baseURL!);
 });
@@ -130,13 +148,30 @@ test("2.C7: the focused row grows from its left edge, its ring never past the 48
   expect(row.width).toBeCloseTo(368 * 1.02, 1);
 });
 
+test("2.C7: the labels are JetBrains Mono 500 at 14 dp, the account's name Inter 500 at 14 dp, the badge's count 600 at 10 dp", async ({ page }) => {
+  await frame(page, '&more=0&unread=2');
+  await railPress(page, 'left');
+  const faceOf = (selector: string) =>
+    page.locator(selector).first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { family: s.fontFamily.split(',')[0].replace(/"/g, '').trim(), weight: s.fontWeight, size: s.fontSize };
+    });
+  for (const name of ['search', 'home', 'movies', 'shows', 'watchlist', 'zap', 'notifications', 'settings']) {
+    expect(await faceOf(`[data-rail-item="${name}"] [data-rail-label]`), name).toEqual({ family: 'JetBrains Mono', weight: '500', size: '28px' });
+  }
+  expect(await faceOf('[data-rail-name]')).toEqual({ family: 'Inter', weight: '500', size: '28px' });
+  expect(await faceOf('[data-rail-badge]')).toEqual({ family: 'JetBrains Mono', weight: '600', size: '20px' });
+  // The faces are the app's own, loaded, not a stand-in.
+  expect(await page.evaluate(() => [document.fonts.check('500 28px "JetBrains Mono"'), document.fonts.check('500 28px Inter')])).toEqual([true, true]);
+});
+
 test('2.C7: the open panel is bg-2 with a border line at its right edge; the closed one lets the page through', async ({ page }) => {
   await frame(page, '&more=0&page=white');
   // Closed: the canvas at 90 % over a white page.
   // Measured above the page's cards, beside the rail's rows.
   const y = 300;
   let p = await picture(page);
-  expect(near(p.at(40, y), '#232730', 3), `closed: ${hex(p.at(40, y))}`).toBe(true);
+  expect(near(p.at(40, y), '#232730', 1), `closed: ${hex(p.at(40, y))}`).toBe(true);
   expect(hex(p.at(207, y))).toBe(hex(p.at(40, y)));
   expect(hex(p.at(208, y)), 'the page beside it').toBe('#FFFFFF');
   // Open: bg-2, and 1 dp of border at its right edge.
@@ -219,6 +254,13 @@ test('2.C7: with a longer word the open rail is as wide as its longest label nee
   expect(widths[1]).toBe(640);
 });
 
+test("2.C7: where the screen's item isn't on the rail, Left opens it onto home", async ({ page }) => {
+  await frame(page, '&current=notifications&bell=0&more=0');
+  expect(await railPress(page, 'left')).toEqual(['home']);
+  await frame(page, '&current=more&more=0');
+  expect(await railPress(page, 'left')).toEqual(['home']);
+});
+
 test('2.C7: the items keep their order, more and the bell at the foot over settings', async ({ page }) => {
   await frame(page, '&more=1&unread=2');
   expect(await names(page)).toEqual(['Alex Urban', 'search', 'home', 'movies', 'shows', 'watchlist', 'zap', 'more', 'notifications, 2 unread', 'settings']);
@@ -283,7 +325,7 @@ test("2.C7 15.C7: the badge is cloud-blue with the canvas's dark text, at the be
   expect(cell.x + 80 - (closed.x + closed.width)).toBe(4);
   let p = await picture(page);
   expect(hex(p.at(closed.x + 2, closed.y + 2))).toBe(BLUE);
-  expect(near(darkest(p, closed), CANVAS, 12), `its text ${hex(darkest(p, closed))}`).toBe(true);
+  expect(near(darkest(p, closed), CANVAS, 4), `its text ${hex(darkest(p, closed))}`).toBe(true);
   await expect(page.locator('[data-rail-badge]')).toHaveAttribute('aria-hidden', 'true');
   await railPress(page, 'left');
   expect(await box(page, '[data-rail-badge]')).toEqual(closed);
@@ -339,6 +381,12 @@ test('2.C7: the rail opens in 150 ms easing out, growing less with every frame',
   for (let i = 1; i < steps.length; i++) expect(steps[i], way.widths.join(', ')).toBeLessThan(steps[i - 1]);
 });
 
+test('2.C7: the focused row grows in 150 ms easing out, as the rail opens', async ({ page }) => {
+  await frame(page, '&more=0');
+  const growing = (await moviesRowAtLeft(page)).moving;
+  expect(growing).toEqual([{ what: 'transform', duration: 150, easing: 'cubic-bezier(0, 0, 0.58, 1)' }]);
+});
+
 test('2.C7: where the TV asks for less motion, the rail is open at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await frame(page, '&more=0');
@@ -349,4 +397,7 @@ test('2.C7: where the TV asks for less motion, the rail is open at once', async 
     return document.querySelector('nav[data-focus-rail]')!.getBoundingClientRect().width;
   });
   expect(width).toBe(496);
+  // The focused row, grown at once, in the same step as the key.
+  await frame(page, '&more=0');
+  expect(await moviesRowAtLeft(page)).toEqual({ transform: 'matrix(1.02, 0, 0, 1.02, 0, 0)', moving: [] });
 });

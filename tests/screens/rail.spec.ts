@@ -193,6 +193,7 @@ test("2.C7 2.C9: the account's name takes two lines at most, then an ellipsis, a
 test('2.C7: with a longer word the open rail is as wide as its longest label needs, and 320 dp at the most', async ({ page }) => {
   await frame(page, '&more=0');
   const widths: number[] = [];
+  const labels: number[] = [];
   let more = false;
   // A label as long as another language may have it: the rail measures its
   // labels again when its items change.
@@ -207,10 +208,15 @@ test('2.C7: with a longer word the open rail is as wide as its longest label nee
     );
     await railPress(page, 'left');
     widths.push((await rail(page).boundingBox())!.width);
+    labels.push((await box(page, '[data-rail-item="watchlist"] [data-rail-label]')).width);
     await railPress(page, 'right');
   }
-  // 18 characters of the mono face at 14 dp: 151.2 dp, + 122 dp.
-  expect(widths).toEqual([547, 640]);
+  // The label + 122 dp: from the column's start to the label, and its end
+  // and the column's. The second is wider than 320 dp allows.
+  expect(widths[0]).toBeGreaterThan(496);
+  expect(widths[0]).toBe(Math.ceil(labels[0]) + 244);
+  expect(labels[1] + 244).toBeGreaterThan(640);
+  expect(widths[1]).toBe(640);
 });
 
 test('2.C7: the items keep their order, more and the bell at the foot over settings', async ({ page }) => {

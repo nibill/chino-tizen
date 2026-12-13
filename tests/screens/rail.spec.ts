@@ -190,6 +190,29 @@ test("2.C7 2.C9: the account's name takes two lines at most, then an ellipsis, a
   expect((await item(page, 'avatar').boundingBox())!.height).toBe(80);
 });
 
+test('2.C7: with a longer word the open rail is as wide as its longest label needs, and 320 dp at the most', async ({ page }) => {
+  await frame(page, '&more=0');
+  const widths: number[] = [];
+  let more = false;
+  // A label as long as another language may have it: the rail measures its
+  // labels again when its items change.
+  for (const word of ['watchlist und mehr', 'eine sehr lange beschriftung, die nie passt']) {
+    more = !more;
+    await page.evaluate(
+      ([w, m]) => {
+        document.querySelector('[data-rail-item="watchlist"] [data-rail-label]')!.textContent = w as string;
+        (window as unknown as { railFrame: { set: (p: unknown) => void } }).railFrame.set({ more: m });
+      },
+      [word, more] as const,
+    );
+    await railPress(page, 'left');
+    widths.push((await rail(page).boundingBox())!.width);
+    await railPress(page, 'right');
+  }
+  // 18 characters of the mono face at 14 dp: 151.2 dp, + 122 dp.
+  expect(widths).toEqual([547, 640]);
+});
+
 test('2.C7: the items keep their order, more and the bell at the foot over settings', async ({ page }) => {
   await frame(page, '&more=1&unread=2');
   expect(await names(page)).toEqual(['Alex Urban', 'search', 'home', 'movies', 'shows', 'watchlist', 'zap', 'more', 'notifications, 2 unread', 'settings']);

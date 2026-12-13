@@ -1,7 +1,7 @@
 // node --test (type stripping, Node >= 22.18). Excluded from the app's tsc program.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FRAME_WORDS, railBellName, railOpenWidth } from './frameWords.ts';
+import { FRAME_WORDS, pluralOf, railBellName, railOpenWidth } from './frameWords.ts';
 
 // The TV's rail's words and its open width (changes 2.C7, 15.C7).
 
@@ -19,6 +19,16 @@ test('2.C7 15.C7: the bell says the exact count, a form for each number, and "no
   assert.equal(railBellName(1), 'notifications, 1 unread');
   assert.equal(railBellName(2), 'notifications, 2 unread');
   assert.equal(railBellName(120), 'notifications, 120 unread');
+});
+
+test('2.C7 15.C7: a plural takes its one form for 1 and its other form for every other number', () => {
+  // English's two forms of the bell's words are written alike; a language
+  // whose forms differ gets each.
+  const plural = { one: '{n} title', other: '{n} titles' };
+  assert.equal(pluralOf(plural, 1), '1 title');
+  assert.equal(pluralOf(plural, 0), '0 titles');
+  assert.equal(pluralOf(plural, 2), '2 titles');
+  assert.equal(pluralOf(plural, 21), '21 titles');
 });
 
 test('2.C7: the open rail is as wide as its longest label needs, at least 248 dp and at most 320 dp', () => {

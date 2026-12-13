@@ -259,7 +259,8 @@ h6 {
   white-space: nowrap;
 }
 
-/* The account's name, open only: on two lines at most, then an ellipsis. */
+/* The account's name: on two lines at most, then an ellipsis. Closed, its
+   row clips it, as it clips the labels. */
 .tv-rail-name {
   display: -webkit-box;
   /* autoprefixer: ignore next */
@@ -276,11 +277,6 @@ h6 {
   font-size: 28px;
   font-weight: 500;
   line-height: 1.25;
-  visibility: hidden;
-}
-
-.tv-rail[data-rail-open='true'] .tv-rail-name {
-  visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

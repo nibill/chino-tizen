@@ -64,9 +64,6 @@ const ICONS: Record<RailRowItem, LucideIcon> = {
 /** The focusKey of a rail item. */
 export const railKey = (item: RailItem): string => `rail/${item}`;
 
-/** The avatar's square: 32 dp, in rem of the root's 22 px. */
-const AVATAR_REM = 64 / 22;
-
 function RailRow({
   item,
   current,
@@ -127,7 +124,7 @@ function AvatarRow({ account, onItem }: { account: RailAccount | null; onItem: (
       <div className="tv-rail-cell">
         {account ? (
           <div className="tv-rail-avatar">
-            <AccountAvatar name={account.name} email={account.email} size={AVATAR_REM} />
+            <AccountAvatar name={account.name} email={account.email} size={64} unit="px" />
           </div>
         ) : (
           <User className="tv-rail-icon" strokeWidth={2} aria-hidden />

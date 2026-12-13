@@ -162,7 +162,7 @@ test("2.C7 2.C9: the open rail with the avatar focused writes the account's name
   await expect(page).toHaveScreenshot('rail-open-avatar-focused.png', { clip: RAIL });
 });
 
-test("2.C9: without an account the avatar's row is a person's icon named Account, with nothing written beside it", async ({ page }) => {
+test("2.C7 2.C9: without an account the avatar's row is a person's icon named Account, with nothing written beside it", async ({ page }) => {
   await frame(page, '&more=0&account=0');
   expect(await box(page, '[data-rail-item="avatar"] svg')).toEqual({ x: 116, y: 76, width: 40, height: 40 });
   let p = await picture(page);
@@ -175,7 +175,7 @@ test("2.C9: without an account the avatar's row is a person's icon named Account
   expect(hex(brightest(p, await box(page, '[data-rail-item="avatar"] svg'))), 'focused').toBe(FG);
 });
 
-test("2.C9: the account's name takes two lines at most, then an ellipsis, and doesn't widen the rail", async ({ page }) => {
+test("2.C7 2.C9: the account's name takes two lines at most, then an ellipsis, and doesn't widen the rail", async ({ page }) => {
   await frame(page, `&more=0&name=${encodeURIComponent('Alexandra Philippa Urban-Kensington of Somewhere Rather Far Away')}`);
   await railPress(page, 'left');
   const name = page.locator('[data-rail-name]');
@@ -198,7 +198,7 @@ test('2.C7: the items keep their order, more and the bell at the foot over setti
   await expect(page).toHaveScreenshot('rail-with-more.png', { clip: RAIL });
 });
 
-test("15.C7: without the server's notifications the rail has no bell", async ({ page }) => {
+test("2.C7 15.C7: without the server's notifications the rail has no bell", async ({ page }) => {
   await frame(page, '&more=0&bell=0');
   expect(await names(page)).toEqual(['Alex Urban', 'search', 'home', 'movies', 'shows', 'watchlist', 'zap', 'settings']);
   await expect(page).toHaveScreenshot('rail-no-bell.png', { clip: RAIL });
@@ -214,7 +214,7 @@ async function badge(page: Page, unread: number): Promise<{ text: string | null;
   return { text: await b.textContent(), pixels: shot.toString('base64') };
 }
 
-test("15.C7: the bell's count reads 99+ past 99, and the bell says the exact count", async ({ page }) => {
+test("2.C7 15.C7: the bell's count reads 99+ past 99, and the bell says the exact count", async ({ page }) => {
   await frame(page, '&more=0&unread=120');
   const at100 = await badge(page, 100);
   const at120 = await badge(page, 120);
@@ -236,14 +236,14 @@ test("15.C7: the bell's count reads 99+ past 99, and the bell says the exact cou
   await expect(page).toHaveScreenshot('rail-count-99plus.png', { clip: RAIL });
 });
 
-test('15.C7: the bell with nothing unread is notifications, with no count', async ({ page }) => {
+test('2.C7 15.C7: the bell with nothing unread is notifications, with no count', async ({ page }) => {
   await frame(page, '&more=0&unread=0');
   await expect(page.locator('[data-rail-badge]')).toHaveCount(0);
   await expect(item(page, 'notifications')).toHaveAttribute('aria-label', 'notifications');
   expect((await badge(page, 2)).text).toBe('2');
 });
 
-test("15.C7: the badge is cloud-blue with the canvas's dark text, at the bell's corner, closed and open", async ({ page }) => {
+test("2.C7 15.C7: the badge is cloud-blue with the canvas's dark text, at the bell's corner, closed and open", async ({ page }) => {
   await frame(page, '&more=0&unread=2');
   const closed = await box(page, '[data-rail-badge]');
   // At least 16 dp, 4 dp from the top and 2 dp from the right of the cell.

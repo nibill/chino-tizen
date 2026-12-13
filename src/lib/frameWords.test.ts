@@ -14,7 +14,7 @@ test('2.C7: the rail\'s words are lowercase, as the chapter writes them, and sho
   assert.equal(FRAME_WORDS.frame_tv_rail, 'views');
 });
 
-test('15.C7: the bell says the exact count, a form for each number, and "notifications" with none unread', () => {
+test('2.C7 15.C7: the bell says the exact count, a form for each number, and "notifications" with none unread', () => {
   assert.equal(railBellName(0), 'notifications');
   assert.equal(railBellName(1), 'notifications, 1 unread');
   assert.equal(railBellName(2), 'notifications, 2 unread');

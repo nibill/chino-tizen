@@ -110,7 +110,8 @@ test("2.C7: where that item is gone, Right goes to the screen's first focus, the
 
 test("2.C7: Back closes the rail and does nothing else, and with the rail closed it is the screen's", async ({ page }) => {
   await frame(page);
-  expect(await railPress(page, 'left', 'back')).toEqual(['movies', 'row 0 card 0']);
+  // From the second row: the item that had the focus, not the screen's first.
+  expect(await railPress(page, 'down', 'left', 'back')).toEqual(['row 1 card 0', 'movies', 'row 1 card 0']);
   expect((await seen(page)).backs, "the screen's Back not done").toBe(0);
   await railPress(page, 'back');
   expect((await seen(page)).backs, "on the page Back is the screen's").toBe(1);
@@ -197,7 +198,7 @@ test("2.C7: a loading screen with one behind it: Back in the rail is the screen'
   // Drawn, the page takes the focus; opened again, Back only closes the rail.
   await set(page, { loaded: true });
   expect(await oneFocus(page)).toBe('row 0 card 0');
-  expect(await railPress(page, 'left', 'back')).toEqual(['movies', 'row 0 card 0']);
+  expect(await railPress(page, 'down', 'left', 'back')).toEqual(['row 1 card 0', 'movies', 'row 1 card 0']);
   expect((await seen(page)).backs, 'Back only closed the rail').toBe(1);
 });
 

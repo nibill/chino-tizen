@@ -1,7 +1,6 @@
 // The build's two scripts (vite.config.ts): a module script for today's
-// engines and a classic one for older ones. From a file: address the build
-// loads the classic one as well, also where the module one already runs;
-// the app starts once all the same.
+// engines and a classic one for older ones. Should the classic one run where
+// the module one already has, the app starts once all the same.
 import { expect, test } from '@playwright/test';
 import { serve } from '../fixtures/fakeServer';
 import { expectFocused, press } from '../fixtures/remote';
@@ -16,7 +15,7 @@ test('today\'s engine runs the module script, and the classic one loaded after i
   await expect(page.locator('nav [aria-label="Settings"]')).toBeVisible();
   expect(scripts.filter((s) => s.includes('-legacy')), 'no classic script on a current engine').toEqual([]);
 
-  // What the build does from a file: address: the classic script, after.
+  // The classic script, after the module one, as the page's loader would.
   await page.evaluate(
     () =>
       new Promise<void>((done, fail) => {

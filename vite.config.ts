@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import legacy from '@vitejs/plugin-legacy';
 import { OLDEST_ENGINE } from './tools/oldest-engine.js';
+import legacyLoader from './tools/legacy-loader.js';
 import { resolve } from 'node:path';
 
 // Tizen web apps run the built bundle from a packaged origin (file://-like),
@@ -18,12 +19,11 @@ import { resolve } from 'node:path';
 // for the old ones; the engines of 2020 and 2021 (Chromium 69 and 76) run it
 // too, so what the app uses has to be there from Chromium 64 on, or be
 // checked for where it is used (AbortController, ResizeObserver,
-// Intl.DisplayNames). From a file:
-// address the build loads the classic script too; the app starts once
-// (src/main.tsx).
+// Intl.DisplayNames). The classic script is loaded only where the module
+// script didn't run, from a file: address too (tools/legacy-loader.js).
 export default defineConfig({
   base: '',
-  plugins: [react(), legacy({ targets: [OLDEST_ENGINE] })],
+  plugins: [react(), legacy({ targets: [OLDEST_ENGINE] }), legacyLoader()],
   resolve: {
     alias: {
       '@': resolve(import.meta.dirname, 'src'),

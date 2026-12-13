@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addonServer, answerOf, held } from '../fixtures/addons';
 import { serve, type Answer, type Answers } from '../fixtures/fakeServer';
-import { asOldEngine, oldEngine } from '../fixtures/oldEngine';
+import { asChromium56InPlace, asOldEngine, drawn as drawnOf, oldEngine } from '../fixtures/oldEngine';
 import { still } from '../fixtures/remote';
 
 const NOW = Date.parse('2026-12-12T18:11:08Z');
@@ -124,6 +124,34 @@ test("the app's focus shows on an older engine", async ({ context, page, baseURL
   await oldEngine(page);
   await page.goto('/search');
   await expect.poll(() => ring(page)).toBe('solid 3px');
+});
+
+// The TV's rail (change 2.C7), closed and then open with the focus on its
+// current item, as the oldest engine reads the stylesheet: what it doesn't
+// know taken out of it, and the rules it can't read gone.
+test('2.C7: the rail closed and open on an older engine: every box where a new one has it, in the same colours, and the focus shows', async ({ context, page, baseURL }) => {
+  await serve(context, page, baseURL!, addonServer());
+  const look = async (old: boolean) => {
+    await page.goto('/harness/?frame=rail&more=1&unread=2');
+    await expect(page.locator('[data-focused="true"]')).toBeVisible();
+    if (old) expect(await asChromium56InPlace(page), 'the stylesheets were read').toBeGreaterThan(0);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await still(page);
+    const closed = await drawnOf(page);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('nav[data-rail-open="true"]')).toBeVisible();
+    await still(page);
+    return { closed, open: await drawnOf(page) };
+  };
+  const now = await look(false);
+  const sheets = await oldEngine(page);
+  const old = await look(true);
+  expect(sheets()).toBeGreaterThan(0);
+  expect(old.closed).toEqual(now.closed);
+  expect(old.open).toEqual(now.open);
+  // The focus shows: the focused row's ring inside it, on the focused surface.
+  expect(now.open.find((line) => line.startsWith('div "movies"'))).toContain('rgb(42, 49, 66)');
+  expect(now.open.find((line) => line.startsWith('div "movies"'))).toContain('rgb(0, 164, 220) 0px 0px 0px 6px inset');
 });
 
 test('what an older engine leaves out of a stylesheet', () => {

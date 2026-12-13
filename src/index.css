@@ -123,3 +123,169 @@ h6 {
   outline-offset: 2px;
   border-radius: 0;
 }
+
+/* The TV's rail (src/components/Rail.tsx; docs/chino, the frame, 2.5; change
+   2.C7). Lengths in CSS px on the 1920-wide page, 2 × the figures' dp, never
+   rem (the root's font is 22 px). The focus engine marks it open
+   (data-rail-open) in the same step as the focus goes into it. For the
+   oldest engines: no flex gap, no inset, transform and not scale. */
+.tv-rail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 12;
+  width: 208px;
+  height: 100vh;
+  overflow: hidden;
+  background-color: rgba(11, 15, 25, 0.9);
+  transition: width 150ms cubic-bezier(0, 0, 0.58, 1);
+}
+
+.tv-rail[data-rail-open='true'] {
+  width: 496px;
+  width: var(--rail-open, 496px);
+  background-color: #0d1117;
+  box-shadow: inset -2px 0 0 #1f2633;
+}
+
+.tv-rail-column {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 56px 32px 56px 96px;
+}
+
+.tv-rail-fill {
+  flex-grow: 1;
+}
+
+.tv-rail-row {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 80px;
+  overflow: hidden;
+  color: #aeb8c2;
+  transform-origin: 0 50%;
+  transition: transform 150ms cubic-bezier(0, 0, 0.58, 1);
+}
+
+.tv-rail-gap {
+  margin-top: 12px;
+}
+
+.tv-rail-gap-avatar {
+  margin-top: 24px;
+}
+
+.tv-rail-row[aria-current='page'] {
+  color: #e6e6e6;
+}
+
+/* The design system's TV focus for a row: the ring inside its edge, the
+   focused surface, 2 % growth from the middle of its left edge, so the ring
+   never crosses the 48-dp line. It takes the current item's bar's place. */
+.tv-rail-row[data-focused='true'] {
+  z-index: 1;
+  outline: none;
+  color: #e6e6e6;
+  background-color: #2a3142;
+  box-shadow: inset 0 0 0 6px #00a4dc;
+  transform: scale(1.02);
+}
+
+.tv-rail-cell {
+  position: relative;
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+}
+
+.tv-rail-icon {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 40px;
+  height: 40px;
+}
+
+.tv-rail-avatar {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+}
+
+.tv-rail-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 100%;
+  background-color: #58a6ff;
+}
+
+.tv-rail-row[data-focused='true'] .tv-rail-bar {
+  display: none;
+}
+
+.tv-rail-badge {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  background-color: #58a6ff;
+  color: #0b0f19;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 32px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tv-rail-label {
+  flex-shrink: 0;
+  margin-left: 8px;
+  margin-right: 28px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The account's name, open only: on two lines at most, then an ellipsis. */
+.tv-rail-name {
+  display: -webkit-box;
+  /* autoprefixer: ignore next */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 16px;
+  margin-right: 28px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  color: #e6e6e6;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.25;
+  visibility: hidden;
+}
+
+.tv-rail[data-rail-open='true'] .tv-rail-name {
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-rail,
+  .tv-rail-row {
+    transition: none;
+  }
+}

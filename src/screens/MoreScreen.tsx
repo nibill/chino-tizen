@@ -17,8 +17,8 @@
 // list is known without a page, the TV goes back one step, once; until then
 // the rail holds the focus. As Android TV's MoreScreen.
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { SideRail, RAIL_HOME_KEY, RAIL_MORE_KEY } from '@/components/SideRail';
-import { TopBar } from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
+import { RAIL_HOME_KEY, RAIL_MORE_KEY } from '@/components/SideRail';
 import { SLOT_ICONS } from '@/components/slotIcons';
 import { MORE, moreItemName, pagePath, pagesInMore } from '@/lib/addonPages';
 import type { Contribution } from '@/lib/contributions';
@@ -66,20 +66,16 @@ export default function MoreScreen(): JSX.Element {
   }, [offered]);
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="more" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto px-10 py-6" data-focus-lines="">
-          <h1 className="mb-6 font-mono text-4xl font-bold text-fg">{MORE}</h1>
-          <div ref={listRef} className="flex max-w-[38.2rem] flex-col">
-            {pages.map((c) => (
-              <MoreItem key={moreItemKey(c)} c={c} />
-            ))}
-          </div>
-        </main>
-      </div>
-    </div>
+    <Frame current="more">
+      <main className="flex-1 overflow-y-auto px-10 py-6" data-focus-lines="">
+        <h1 className="mb-6 font-mono text-4xl font-bold text-fg">{MORE}</h1>
+        <div ref={listRef} className="flex max-w-[38.2rem] flex-col">
+          {pages.map((c) => (
+            <MoreItem key={moreItemKey(c)} c={c} />
+          ))}
+        </div>
+      </main>
+    </Frame>
   );
 }
 

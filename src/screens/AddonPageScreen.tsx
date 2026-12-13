@@ -33,8 +33,8 @@
 // rail. The warning banner stands under a page for one thing's name, at the
 // head of any other page; the toasts at the screen's foot.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { SideRail, RAIL_HOME_KEY, RAIL_MORE_KEY } from '@/components/SideRail';
-import { TopBar } from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
+import { RAIL_HOME_KEY, RAIL_MORE_KEY } from '@/components/SideRail';
 import { AddonQuestion, AddonToaster, AddonWarning, RowActions, usePageActions } from '@/components/addons/AddonActions';
 import { AddonBlocks, AddonFailed, PageShown, TRY_AGAIN_KEY, useContentPlace } from '@/components/addons/AddonPlace';
 import { AddonHeading, type OnAction, type OnActions } from '@/components/addons/AddonTemplates';
@@ -85,21 +85,17 @@ export default function AddonPageScreen(): JSX.Element {
   }, [shows]);
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="addon" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto px-10 py-6" data-focus-lines="">
-          {lookup.kind === 'page' ? (
-            <PageOf key={`${lookup.c.addon}/${lookup.c.key}`} c={lookup.c} values={lookup.values} held={held.current} onGone={gone} />
-          ) : lookup.kind === 'waiting' ? (
-            <ListWaited detail={Object.keys(values).length > 0} />
-          ) : lookup.kind === 'failed' ? (
-            <AddonFailed reason={listFailedSentence(lookup.status)} onRetry={() => void contributionsStore.read()} focusFirst={false} />
-          ) : null}
-        </main>
-      </div>
-    </div>
+    <Frame current="more">
+      <main className="flex-1 overflow-y-auto px-10 py-6" data-focus-lines="">
+        {lookup.kind === 'page' ? (
+          <PageOf key={`${lookup.c.addon}/${lookup.c.key}`} c={lookup.c} values={lookup.values} held={held.current} onGone={gone} />
+        ) : lookup.kind === 'waiting' ? (
+          <ListWaited detail={Object.keys(values).length > 0} />
+        ) : lookup.kind === 'failed' ? (
+          <AddonFailed reason={listFailedSentence(lookup.status)} onRetry={() => void contributionsStore.read()} focusFirst={false} />
+        ) : null}
+      </main>
+    </Frame>
   );
 }
 

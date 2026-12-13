@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { navigate } from '@/router';
-import type { RouteMatch } from '@/router';
+import type { RailItem as FrameItem } from '@/components/Frame';
 import { useFocusable } from '@/tv/focus';
 import { MORE, MORE_PATH, pagesInMore } from '@/lib/addonPages';
 import { useContributions } from '@/state/contributions';
@@ -35,11 +35,9 @@ export const RAIL_MORE_KEY = 'rail/more';
 export const RAIL_SETTINGS_KEY = 'rail/settings';
 
 interface SideRailProps {
-  /** The matched route name, so the rail can highlight the active cell. */
-  active: RouteMatch['name'];
-  /** Optional active browse type (movie | series) so Movies vs Series light up
-   *  correctly when active === 'browse'. */
-  activeType?: string;
+  /** The frame's item of the screen, lit on the rail where the rail has it;
+   *  null for none. */
+  current: FrameItem | null;
 }
 
 interface RailItemProps {
@@ -70,7 +68,7 @@ function RailItem({ icon: Icon, label, active, to, focusKey }: RailItemProps) {
   );
 }
 
-export function SideRail({ active, activeType }: SideRailProps) {
+export function SideRail({ current }: SideRailProps) {
   const { contributions } = useContributions();
   const more = pagesInMore(contributions).length > 0;
   return (
@@ -83,26 +81,26 @@ export function SideRail({ active, activeType }: SideRailProps) {
 
       {/* Primary nav — stacked, centred. */}
       <div className="flex flex-1 flex-col items-center space-y-2 px-4 pt-4">
-        <RailItem icon={House} label="Home" active={active === 'home'} to="/" focusKey={RAIL_HOME_KEY} />
+        <RailItem icon={House} label="Home" active={current === 'home'} to="/" focusKey={RAIL_HOME_KEY} />
         <RailItem
           icon={Film}
           label="Movies"
-          active={active === 'browse' && activeType === 'movie'}
+          active={current === 'movies'}
           to="/browse/movie"
         />
         <RailItem
           icon={Tv}
           label="Series"
-          active={active === 'browse' && activeType === 'series'}
+          active={current === 'shows'}
           to="/browse/series"
         />
         <RailItem
           icon={Bookmark}
           label="Watchlist"
-          active={active === 'watchlist'}
+          active={current === 'watchlist'}
           to="/watchlist"
         />
-        <RailItem icon={Zap} label="Zap" active={active === 'zap'} to="/zap" />
+        <RailItem icon={Zap} label="Zap" active={current === 'zap'} to="/zap" />
       </div>
 
       {/* More, while the server offers a page, and Settings pinned at the
@@ -113,7 +111,7 @@ export function SideRail({ active, activeType }: SideRailProps) {
             <RailItem
               icon={Ellipsis}
               label={MORE}
-              active={active === 'more' || active === 'addon'}
+              active={current === 'more'}
               to={MORE_PATH}
               focusKey={RAIL_MORE_KEY}
             />
@@ -122,7 +120,7 @@ export function SideRail({ active, activeType }: SideRailProps) {
         <RailItem
           icon={SettingsIcon}
           label="Settings"
-          active={active === 'settings'}
+          active={current === 'settings'}
           to="/settings"
           focusKey={RAIL_SETTINGS_KEY}
         />

@@ -35,8 +35,7 @@ import { resolveSeriesPlay } from '@/api/seriesPlay';
 import { useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
 import { navigate } from '@/router';
-import { SideRail } from '@/components/SideRail';
-import { TopBar } from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
 import { MediaRow } from '@/components/MediaRow';
 import { Spinner } from '@/components/Spinner';
 
@@ -275,121 +274,109 @@ export default function HomeScreen(): JSX.Element {
 
   if (error) {
     return (
-      <div className="flex min-h-screen bg-bg text-text">
-        <SideRail active="home" />
-        <div className="flex flex-1 flex-col">
-          <TopBar />
-          <div className="flex flex-1 items-center justify-center p-12 text-center text-muted">
-            Couldn’t load your library. {error}
-          </div>
+      <Frame current="home" grows>
+        <div className="flex flex-1 items-center justify-center p-12 text-center text-muted">
+        Couldn’t load your library. {error}
         </div>
-      </div>
+      </Frame>
     );
   }
 
   if (!data) {
     return (
-      <div className="flex min-h-screen bg-bg text-text">
-        <SideRail active="home" />
-        <div className="flex flex-1 flex-col">
-          <TopBar />
-          <Spinner label="Loading library…" />
-        </div>
-      </div>
+      <Frame current="home" grows>
+        <Spinner label="Loading library…" />
+      </Frame>
     );
   }
 
   const hero = data.heroPool[heroIndex] ?? data.heroPool[0];
 
   return (
-    <div className="flex min-h-screen bg-bg text-text">
-      <SideRail active="home" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        {/* The whole content column scrolls; the focus engine's scrollIntoView
-            walks DOWN past the visible region. The rail + TopBar stay fixed. */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-12 pt-6">
-          {hero ? (
-            <Hero
-              item={hero}
-              streamToken={data.streamToken}
-              index={heroIndex}
-              count={data.heroPool.length}
-              onPlay={() => playHero(hero)}
-              onMoreInfo={() => navigate(`/detail/${hero.id}`)}
-              onFocusWithin={(focused) => {
-                heroPausedRef.current = focused;
-              }}
-            />
-          ) : null}
+    <Frame current="home" grows>
+      {/* The whole content column scrolls; the focus engine's scrollIntoView
+          walks DOWN past the visible region. The rail + TopBar stay fixed. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-12 pt-6">
+        {hero ? (
+          <Hero
+            item={hero}
+            streamToken={data.streamToken}
+            index={heroIndex}
+            count={data.heroPool.length}
+            onPlay={() => playHero(hero)}
+            onMoreInfo={() => navigate(`/detail/${hero.id}`)}
+            onFocusWithin={(focused) => {
+              heroPausedRef.current = focused;
+            }}
+          />
+        ) : null}
 
-          {cwRows.length > 0 ? (
-            <MediaRow
-              title="Continue Watching"
-              items={cwRows}
-              streamToken={data.streamToken}
-              onSelect={onSelect}
-            />
-          ) : null}
+        {cwRows.length > 0 ? (
+          <MediaRow
+            title="Continue Watching"
+            items={cwRows}
+            streamToken={data.streamToken}
+            onSelect={onSelect}
+          />
+        ) : null}
 
-          {nextUpRows.length > 0 ? (
-            <MediaRow
-              title="Next Up"
-              items={nextUpRows}
-              streamToken={data.streamToken}
-              onSelect={onSelect}
-            />
-          ) : null}
+        {nextUpRows.length > 0 ? (
+          <MediaRow
+            title="Next Up"
+            items={nextUpRows}
+            streamToken={data.streamToken}
+            onSelect={onSelect}
+          />
+        ) : null}
 
-          {data.recentMovies.length > 0 ? (
-            <MediaRow
-              title="Recently added — Movies"
-              items={data.recentMovies}
-              streamToken={data.streamToken}
-              onSelect={onSelect}
-            />
-          ) : null}
+        {data.recentMovies.length > 0 ? (
+          <MediaRow
+            title="Recently added — Movies"
+            items={data.recentMovies}
+            streamToken={data.streamToken}
+            onSelect={onSelect}
+          />
+        ) : null}
 
-          {data.recentSeries.length > 0 ? (
-            <MediaRow
-              title="Recently added — Shows"
-              items={data.recentSeries}
-              streamToken={data.streamToken}
-              onSelect={onSelect}
-            />
-          ) : null}
+        {data.recentSeries.length > 0 ? (
+          <MediaRow
+            title="Recently added — Shows"
+            items={data.recentSeries}
+            streamToken={data.streamToken}
+            onSelect={onSelect}
+          />
+        ) : null}
 
-          {data.topRated.length > 0 ? (
-            <MediaRow
-              title="Top Rated"
-              items={data.topRated}
-              streamToken={data.streamToken}
-              onSelect={onSelect}
-            />
-          ) : null}
+        {data.topRated.length > 0 ? (
+          <MediaRow
+            title="Top Rated"
+            items={data.topRated}
+            streamToken={data.streamToken}
+            onSelect={onSelect}
+          />
+        ) : null}
 
-          {data.genreRails.map((rail) => (
-            <MediaRow
-              key={rail.genre}
-              title={rail.genre}
-              items={rail.items}
-              streamToken={data.streamToken}
-              onSelect={onSelect}
-            />
-          ))}
+        {data.genreRails.map((rail) => (
+          <MediaRow
+            key={rail.genre}
+            title={rail.genre}
+            items={rail.items}
+            streamToken={data.streamToken}
+            onSelect={onSelect}
+          />
+        ))}
 
-          {/* Library-empty fallback — both core rails came back empty. */}
-          {data.recentMovies.length === 0 &&
-          data.recentSeries.length === 0 &&
-          cwRows.length === 0 &&
-          nextUpRows.length === 0 ? (
-            <div className="flex items-center justify-center p-16 text-center text-muted">
-              Your library is empty. Add titles on your server to see them here.
-            </div>
-          ) : null}
-        </div>
+        {/* Library-empty fallback — both core rails came back empty. */}
+        {data.recentMovies.length === 0 &&
+        data.recentSeries.length === 0 &&
+        cwRows.length === 0 &&
+        nextUpRows.length === 0 ? (
+          <div className="flex items-center justify-center p-16 text-center text-muted">
+            Your library is empty. Add titles on your server to see them here.
+          </div>
+        ) : null}
       </div>
-    </div>
+    </Frame>
   );
 }
 

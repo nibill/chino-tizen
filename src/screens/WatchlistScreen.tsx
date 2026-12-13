@@ -21,8 +21,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Item, Watchlist } from '@/api/types';
 import { api } from '@/api/instance';
-import { SideRail } from '@/components/SideRail';
-import { TopBar } from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
 import { FocusableCard } from '@/components/FocusableCard';
 import { Spinner } from '@/components/Spinner';
 import KeyboardOverlay from '@/components/KeyboardOverlay';
@@ -164,53 +163,52 @@ export default function WatchlistScreen(): JSX.Element {
   // --- render --------------------------------------------------------------
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="watchlist" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto px-10 py-6">
-          {entries == null ? (
-            <Spinner label="Loading your lists…" />
-          ) : openEntry ? (
-            <MoreView
-              entry={openEntry}
-              streamToken={streamToken}
-              onBack={() => setOpenId(null)}
-              onSelect={(item) => navigate(`/detail/${item.id}`)}
-              onRename={() => {
-                setName(openEntry.list.name);
-                setOverlay({ mode: 'rename', list: openEntry.list });
-              }}
-              onDelete={() => void deleteList(openEntry.list.id)}
-            />
-          ) : (
-            <HubView
-              entries={entries}
-              streamToken={streamToken}
-              error={error}
-              onNewList={() => {
-                setName('');
-                setOverlay({ mode: 'create' });
-              }}
-              onOpenList={(id) => setOpenId(id)}
-              onSelect={(item) => navigate(`/detail/${item.id}`)}
-            />
-          )}
-        </main>
-      </div>
-
-      {/* Create / rename name entry — shared on-screen QWERTY. */}
-      {overlay ? (
-        <KeyboardOverlay
-          value={name}
-          onChange={setName}
-          onSubmit={submitOverlay}
-          onClose={() => setOverlay(null)}
-          title={overlay.mode === 'create' ? 'New list' : 'Rename list'}
-          placeholder="List name"
-        />
-      ) : null}
-    </div>
+    <Frame
+      current="watchlist"
+      layer={
+        // Create / rename name entry — shared on-screen QWERTY.
+        overlay ? (
+          <KeyboardOverlay
+            value={name}
+            onChange={setName}
+            onSubmit={submitOverlay}
+            onClose={() => setOverlay(null)}
+            title={overlay.mode === 'create' ? 'New list' : 'Rename list'}
+            placeholder="List name"
+          />
+        ) : null
+      }
+    >
+      <main className="flex-1 overflow-y-auto px-10 py-6">
+        {entries == null ? (
+          <Spinner label="Loading your lists…" />
+        ) : openEntry ? (
+          <MoreView
+            entry={openEntry}
+            streamToken={streamToken}
+            onBack={() => setOpenId(null)}
+            onSelect={(item) => navigate(`/detail/${item.id}`)}
+            onRename={() => {
+              setName(openEntry.list.name);
+              setOverlay({ mode: 'rename', list: openEntry.list });
+            }}
+            onDelete={() => void deleteList(openEntry.list.id)}
+          />
+        ) : (
+          <HubView
+            entries={entries}
+            streamToken={streamToken}
+            error={error}
+            onNewList={() => {
+              setName('');
+              setOverlay({ mode: 'create' });
+            }}
+            onOpenList={(id) => setOpenId(id)}
+            onSelect={(item) => navigate(`/detail/${item.id}`)}
+          />
+        )}
+      </main>
+    </Frame>
   );
 }
 

@@ -32,8 +32,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CheckCheck, ChevronRight, Trash2 } from 'lucide-react';
-import { SideRail } from '@/components/SideRail';
-import { TopBar, NOTICES_BELL_KEY } from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
+import { NOTICES_BELL_KEY } from '@/components/TopBar';
 import { Spinner } from '@/components/Spinner';
 import { focusKey, focusedElement, useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
@@ -140,44 +140,40 @@ export default function NoticesScreen(): JSX.Element {
   };
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="notices" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto px-10 py-6">
-          <div className="flex max-w-6xl flex-col">
-            {/* As tall with Mark All Read as without: the list stays put when it goes. */}
-            <div className="mb-6 flex min-h-[3.1rem] items-center justify-between">
-              <h1 className="text-3xl font-bold text-text">Notices</h1>
-              {list && list.unread > 0 ? <ReadAllButton onEnter={readAll} /> : null}
-            </div>
-
-            {list === null ? (
-              asked ? null : <Spinner label="Loading notices…" fullscreen={false} />
-            ) : !list.available ? null : list.notices.length === 0 ? (
-              <p className="mt-8 text-muted">No notices. An addon you use can tell you something here.</p>
-            ) : (
-              <ul className="flex flex-col space-y-4">
-                {list.notices.map((n) => (
-                  <NoticeRow
-                    key={n.id}
-                    notice={n}
-                    leads={noticeItemRoute(n) ? 'Open' : leadsTo(n) ? OPEN_PAGE : null}
-                    now={now}
-                    autoFocus={n.id === landOn}
-                    onOpen={() => open(n)}
-                    onDelete={() => remove(n)}
-                    onFocus={() => {
-                      focusedNotice.current = n.id;
-                    }}
-                  />
-                ))}
-              </ul>
-            )}
+    <Frame current="notifications">
+      <main className="flex-1 overflow-y-auto px-10 py-6">
+        <div className="flex max-w-6xl flex-col">
+          {/* As tall with Mark All Read as without: the list stays put when it goes. */}
+          <div className="mb-6 flex min-h-[3.1rem] items-center justify-between">
+            <h1 className="text-3xl font-bold text-text">Notices</h1>
+            {list && list.unread > 0 ? <ReadAllButton onEnter={readAll} /> : null}
           </div>
-        </main>
-      </div>
-    </div>
+
+          {list === null ? (
+            asked ? null : <Spinner label="Loading notices…" fullscreen={false} />
+          ) : !list.available ? null : list.notices.length === 0 ? (
+            <p className="mt-8 text-muted">No notices. An addon you use can tell you something here.</p>
+          ) : (
+            <ul className="flex flex-col space-y-4">
+              {list.notices.map((n) => (
+                <NoticeRow
+                  key={n.id}
+                  notice={n}
+                  leads={noticeItemRoute(n) ? 'Open' : leadsTo(n) ? OPEN_PAGE : null}
+                  now={now}
+                  autoFocus={n.id === landOn}
+                  onOpen={() => open(n)}
+                  onDelete={() => remove(n)}
+                  onFocus={() => {
+                    focusedNotice.current = n.id;
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </main>
+    </Frame>
   );
 }
 

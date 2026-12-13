@@ -21,8 +21,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { PersonDetail } from '@/api/types';
 import { api } from '@/api/instance';
-import SideRail from '@/components/SideRail';
-import TopBar from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
 import FocusableCard from '@/components/FocusableCard';
 import Spinner from '@/components/Spinner';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -91,24 +90,20 @@ export default function PersonScreen(): JSX.Element {
   }, [personId]);
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="person" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <div className="flex-1 overflow-y-auto px-10 py-6">
-          {state.kind === 'loading' ? <Spinner label="Loading…" fullscreen={false} /> : null}
-          {state.kind === 'error' ? (
-            <div className="flex min-h-[40vh] flex-col items-center justify-center space-y-3 text-center">
-              <p className="text-2xl font-semibold text-red">Couldn’t load person</p>
-              <p className="text-muted">{state.message}</p>
-            </div>
-          ) : null}
-          {state.kind === 'ready' ? (
-            <PersonView person={state.person} streamToken={streamToken} />
-          ) : null}
-        </div>
+    <Frame current={null}>
+      <div className="flex-1 overflow-y-auto px-10 py-6">
+        {state.kind === 'loading' ? <Spinner label="Loading…" fullscreen={false} /> : null}
+        {state.kind === 'error' ? (
+          <div className="flex min-h-[40vh] flex-col items-center justify-center space-y-3 text-center">
+            <p className="text-2xl font-semibold text-red">Couldn’t load person</p>
+            <p className="text-muted">{state.message}</p>
+          </div>
+        ) : null}
+        {state.kind === 'ready' ? (
+          <PersonView person={state.person} streamToken={streamToken} />
+        ) : null}
       </div>
-    </div>
+    </Frame>
   );
 }
 

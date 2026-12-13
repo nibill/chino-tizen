@@ -40,8 +40,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import type { Item, Person } from '@/api/types';
 import { api } from '@/api/instance';
 import { SEARCH_TYPES } from '@/lib/search';
-import SideRail from '@/components/SideRail';
-import TopBar from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
 import FocusableCard from '@/components/FocusableCard';
 import Spinner from '@/components/Spinner';
 import KeyboardOverlay from '@/components/KeyboardOverlay';
@@ -225,67 +224,66 @@ export default function SearchScreen(): JSX.Element {
   }, []);
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="search" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-10 py-6" data-focus-lines="">
-            {/* In-line live search field: activating opens the QWERTY overlay. */}
-            <SearchField value={query} onEnter={() => setEditing(true)} />
+    <Frame
+      current="search"
+      layer={
+        editing ? (
+          <KeyboardOverlay
+            value={query}
+            onChange={onQueryChange}
+            // "Done" closes the keyboard, and the focus goes to the first result:
+            // the "done typing → browse" handoff the androidtv IME search action
+            // performs.
+            onSubmit={closeKeyboard}
+            onClose={closeKeyboard}
+            title="Search"
+            placeholder="Search movies, shows…"
+          />
+        ) : null
+      }
+    >
+      <div className="flex-1 overflow-y-auto">
+        <div className="px-10 py-6" data-focus-lines="">
+          {/* In-line live search field: activating opens the QWERTY overlay. */}
+          <SearchField value={query} onEnter={() => setEditing(true)} />
 
-            {/* The library's own answer first, then the addons' groups, then
-                the addons' buttons - the groups in one place whatever the
-                library's answer is, so one that shows stays as that comes. A
-                message alone stands in the middle of the room it has. */}
-            <div
-              className={`mt-8 flex flex-col ${
-                groupsShown === 0 && (state.kind === 'empty' || state.kind === 'nomatches' || state.kind === 'error')
-                  ? 'min-h-[40vh] items-center justify-center text-center'
-                  : ''
-              }`}
-            >
-              {state.kind === 'results' ? (
-                <div ref={resultsRef}>
-                  <Results query={query} items={state.items} people={state.people} streamToken={streamToken} />
-                </div>
-              ) : state.kind === 'searching' ? (
-                <Spinner label={`Searching for “${query}”…`} fullscreen={false} />
-              ) : state.kind === 'nomatches' ? (
-                <SearchMessage headline={`No results for “${query}”`} />
-              ) : state.kind === 'error' ? (
-                <SearchMessage headline="Search failed" hint={state.message} isError />
-              ) : (
-                <SearchMessage
-                  headline="Search the library"
-                  hint="Open the keyboard to look up a movie or show title."
-                />
-              )}
-              <SearchGroups query={query} searchedFor={searchedFor} onShown={setGroupsShown} />
-              {state.kind === 'nomatches' ? (
-                <div className={groupsShown === 0 ? 'mt-7' : 'mt-8 self-start'}>
-                  <ExtensionSlot slot="search.empty" vars={{ q: state.q }} />
-                </div>
-              ) : null}
-            </div>
+          {/* The library's own answer first, then the addons' groups, then
+              the addons' buttons - the groups in one place whatever the
+              library's answer is, so one that shows stays as that comes. A
+              message alone stands in the middle of the room it has. */}
+          <div
+            className={`mt-8 flex flex-col ${
+              groupsShown === 0 && (state.kind === 'empty' || state.kind === 'nomatches' || state.kind === 'error')
+                ? 'min-h-[40vh] items-center justify-center text-center'
+                : ''
+            }`}
+          >
+            {state.kind === 'results' ? (
+              <div ref={resultsRef}>
+                <Results query={query} items={state.items} people={state.people} streamToken={streamToken} />
+              </div>
+            ) : state.kind === 'searching' ? (
+              <Spinner label={`Searching for “${query}”…`} fullscreen={false} />
+            ) : state.kind === 'nomatches' ? (
+              <SearchMessage headline={`No results for “${query}”`} />
+            ) : state.kind === 'error' ? (
+              <SearchMessage headline="Search failed" hint={state.message} isError />
+            ) : (
+              <SearchMessage
+                headline="Search the library"
+                hint="Open the keyboard to look up a movie or show title."
+              />
+            )}
+            <SearchGroups query={query} searchedFor={searchedFor} onShown={setGroupsShown} />
+            {state.kind === 'nomatches' ? (
+              <div className={groupsShown === 0 ? 'mt-7' : 'mt-8 self-start'}>
+                <ExtensionSlot slot="search.empty" vars={{ q: state.q }} />
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
-
-      {editing ? (
-        <KeyboardOverlay
-          value={query}
-          onChange={onQueryChange}
-          // "Done" closes the keyboard, and the focus goes to the first result:
-          // the "done typing → browse" handoff the androidtv IME search action
-          // performs.
-          onSubmit={closeKeyboard}
-          onClose={closeKeyboard}
-          title="Search"
-          placeholder="Search movies, shows…"
-        />
-      ) : null}
-    </div>
+    </Frame>
   );
 }
 

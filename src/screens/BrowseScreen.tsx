@@ -34,8 +34,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { Item } from '@/api/types';
 import { api } from '@/api/instance';
-import SideRail from '@/components/SideRail';
-import TopBar from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
 import FocusableCard from '@/components/FocusableCard';
 import Spinner from '@/components/Spinner';
 import { useFocusable, useRemoteKey } from '@/tv/focus';
@@ -210,82 +209,78 @@ export default function BrowseScreen(): JSX.Element {
   const prefetchFrom = Math.max(0, items.length - LIMIT / 3);
 
   return (
-    <div className="flex h-screen w-full bg-bg text-text">
-      <SideRail active="browse" activeType={type} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto px-10 py-6">
-          <h1 className="mb-6 text-4xl font-bold text-text">{heading}</h1>
+    <Frame current={type === 'series' ? 'shows' : type === 'movie' ? 'movies' : null}>
+      <main className="flex-1 overflow-y-auto px-10 py-6">
+        <h1 className="mb-6 text-4xl font-bold text-text">{heading}</h1>
 
-          {/* Filter affordances — chip ROWS only, never dropdowns. Genre first
-              (derived from the catalogue), then Sort. */}
-          <FilterRows
-            genres={genres}
-            genre={genre}
-            sort={sort}
-            onSelectGenre={onSelectGenre}
-            onSelectSort={onSelectSort}
+        {/* Filter affordances — chip ROWS only, never dropdowns. Genre first
+            (derived from the catalogue), then Sort. */}
+        <FilterRows
+          genres={genres}
+          genre={genre}
+          sort={sort}
+          onSelectGenre={onSelectGenre}
+          onSelectSort={onSelectSort}
+        />
+
+        {status === 'loading' ? (
+          <Spinner label={`Loading ${noun}…`} fullscreen={false} />
+        ) : status === 'error' ? (
+          <BrowseMessage
+            headline="Couldn’t load the library"
+            hint={error ?? undefined}
+            isError
           />
-
-          {status === 'loading' ? (
-            <Spinner label={`Loading ${noun}…`} fullscreen={false} />
-          ) : status === 'error' ? (
-            <BrowseMessage
-              headline="Couldn’t load the library"
-              hint={error ?? undefined}
-              isError
-            />
-          ) : items.length === 0 ? (
-            <BrowseMessage
-              headline={`No ${noun} to show`}
-              hint={
-                genre
-                  ? `Nothing tagged “${genre}”. Pick “All” to clear the filter.`
-                  : 'This library is empty.'
-              }
-            />
-          ) : (
-            <>
-              {/* Wrapping poster grid: fixed-width tiles (FocusableCard owns the
-                  2:3 footprint) so the engine's geometric walk stays in clean
-                  rows/columns. 1rem around each and py give the focused card's scale
-                  room. */}
-              <div className="flex flex-wrap !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4 py-2">
-                {items.map((item, i) => (
-                  <FocusableCard
-                    key={item.id}
-                    item={item}
-                    streamToken={streamToken}
-                    // Land focus on the first card after a fresh load so DOWN
-                    // from the chip rows / a screen entry has somewhere to go.
-                    autoFocus={i === 0}
-                    // Focusing a card near the end pulls the next page — the
-                    // TV-native equivalent of web's IntersectionObserver
-                    // sentinel (the focus engine does no scroll observation).
-                    onFocus={i >= prefetchFrom ? loadMore : undefined}
-                    onEnter={() => navigate(`/detail/${item.id}`)}
-                  />
-                ))}
-              </div>
-
-              {/* Trailing affordance: a focusable "Load more" while pages
-                  remain (also pulls on focus), or an end-of-catalogue line. */}
-              {more ? (
-                <LoadMore
-                  paging={status === 'paging'}
-                  onEnter={loadMore}
-                  onFocus={loadMore}
+        ) : items.length === 0 ? (
+          <BrowseMessage
+            headline={`No ${noun} to show`}
+            hint={
+              genre
+                ? `Nothing tagged “${genre}”. Pick “All” to clear the filter.`
+                : 'This library is empty.'
+            }
+          />
+        ) : (
+          <>
+            {/* Wrapping poster grid: fixed-width tiles (FocusableCard owns the
+                2:3 footprint) so the engine's geometric walk stays in clean
+                rows/columns. 1rem around each and py give the focused card's scale
+                room. */}
+            <div className="flex flex-wrap !-mb-4 !-mr-4 [&>*]:mb-4 [&>*]:mr-4 py-2">
+              {items.map((item, i) => (
+                <FocusableCard
+                  key={item.id}
+                  item={item}
+                  streamToken={streamToken}
+                  // Land focus on the first card after a fresh load so DOWN
+                  // from the chip rows / a screen entry has somewhere to go.
+                  autoFocus={i === 0}
+                  // Focusing a card near the end pulls the next page — the
+                  // TV-native equivalent of web's IntersectionObserver
+                  // sentinel (the focus engine does no scroll observation).
+                  onFocus={i >= prefetchFrom ? loadMore : undefined}
+                  onEnter={() => navigate(`/detail/${item.id}`)}
                 />
-              ) : (
-                <p className="mt-8 text-center text-sm text-muted">
-                  You’ve reached the end — {items.length} {noun}.
-                </p>
-              )}
-            </>
-          )}
-        </main>
-      </div>
-    </div>
+              ))}
+            </div>
+
+            {/* Trailing affordance: a focusable "Load more" while pages
+                remain (also pulls on focus), or an end-of-catalogue line. */}
+            {more ? (
+              <LoadMore
+                paging={status === 'paging'}
+                onEnter={loadMore}
+                onFocus={loadMore}
+              />
+            ) : (
+              <p className="mt-8 text-center text-sm text-muted">
+                You’ve reached the end — {items.length} {noun}.
+              </p>
+            )}
+          </>
+        )}
+      </main>
+    </Frame>
   );
 }
 

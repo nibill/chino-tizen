@@ -27,8 +27,8 @@
 
 import { useEffect, useState } from 'react';
 import { LogOut, Users, Server, Plus, Minus, MessageSquareWarning, Trash2 } from 'lucide-react';
-import { RAIL_SETTINGS_KEY, SideRail } from '@/components/SideRail';
-import { TopBar } from '@/components/TopBar';
+import { Frame } from '@/components/Frame';
+import { RAIL_SETTINGS_KEY } from '@/components/SideRail';
 import { focusKey, focusedElement, useFocusable, useRemoteKey } from '@/tv/focus';
 import { TVKey } from '@/tv/keys';
 import { back, navigate } from '@/router';
@@ -105,153 +105,151 @@ export default function SettingsScreen(): JSX.Element {
   };
 
   return (
-    <div className="flex min-h-screen bg-bg text-text">
-      <SideRail active="settings" />
-      <div className="flex min-h-screen flex-1 flex-col">
-        <TopBar />
-        <div className="flex-1 overflow-y-auto px-12 py-8">
-          <h1 className="mb-8 text-4xl font-bold">Settings</h1>
+    <Frame
+      current="settings"
+      grows
+      layer={
+        <>
+          {overlay === 'report' ? <ReportProblemDialog onClose={() => setOverlay(null)} /> : null}
+          {overlay === 'accounts' ? <SwitchAccountDialog onClose={() => setOverlay(null)} /> : null}
+        </>
+      }
+    >
+      <div className="flex-1 overflow-y-auto px-12 py-8">
+        <h1 className="mb-8 text-4xl font-bold">Settings</h1>
 
-          <div className="flex max-w-3xl flex-col space-y-8">
-            <Section
-              title="Binge watching"
-              subtitle="Skip recurring parts back-to-back without leaving the player. A short countdown gives you a chance to cancel before each skip fires."
-            >
-              <ToggleRow
-                label="Auto-skip intros & recaps"
-                help={'Skips the title sequence and any "Previously on…" recap at the top of an episode.'}
-                value={settings.autoSkipIntro}
-                onChange={(v) => set({ autoSkipIntro: v })}
-              />
-              <ToggleRow
-                label="Auto-skip credits"
-                help="Skips the closing credits at the end of an episode."
-                value={settings.autoSkipCredits}
-                onChange={(v) => set({ autoSkipCredits: v })}
-              />
-              <ToggleRow
-                label="Auto-play next episode"
-                help="Starts the next episode automatically when credits roll."
-                value={settings.autoPlayNext}
-                onChange={(v) => set({ autoPlayNext: v })}
-              />
-              <StepperRow
-                label="Countdown before auto-skip"
-                help="Seconds the countdown stays on screen before the player skips. Shorter feels snappier; longer gives more time to cancel."
-                value={settings.skipCountdownSec}
-                suffix="s"
-                min={1}
-                max={15}
-                onChange={(v) => set({ skipCountdownSec: v })}
-              />
-            </Section>
+        <div className="flex max-w-3xl flex-col space-y-8">
+          <Section
+            title="Binge watching"
+            subtitle="Skip recurring parts back-to-back without leaving the player. A short countdown gives you a chance to cancel before each skip fires."
+          >
+            <ToggleRow
+              label="Auto-skip intros & recaps"
+              help={'Skips the title sequence and any "Previously on…" recap at the top of an episode.'}
+              value={settings.autoSkipIntro}
+              onChange={(v) => set({ autoSkipIntro: v })}
+            />
+            <ToggleRow
+              label="Auto-skip credits"
+              help="Skips the closing credits at the end of an episode."
+              value={settings.autoSkipCredits}
+              onChange={(v) => set({ autoSkipCredits: v })}
+            />
+            <ToggleRow
+              label="Auto-play next episode"
+              help="Starts the next episode automatically when credits roll."
+              value={settings.autoPlayNext}
+              onChange={(v) => set({ autoPlayNext: v })}
+            />
+            <StepperRow
+              label="Countdown before auto-skip"
+              help="Seconds the countdown stays on screen before the player skips. Shorter feels snappier; longer gives more time to cancel."
+              value={settings.skipCountdownSec}
+              suffix="s"
+              min={1}
+              max={15}
+              onChange={(v) => set({ skipCountdownSec: v })}
+            />
+          </Section>
 
-            <Section
-              title="Audio"
-              subtitle="Default audio language. Picks the closest matching track on each item. Original keeps whatever the source marks as the default track."
-            >
-              <LangPickerRow
-                options={AUDIO_LANGS}
-                sentinel="orig"
-                value={settings.preferredAudioLang}
-                onChange={(code) => set({ preferredAudioLang: code })}
-              />
-            </Section>
+          <Section
+            title="Audio"
+            subtitle="Default audio language. Picks the closest matching track on each item. Original keeps whatever the source marks as the default track."
+          >
+            <LangPickerRow
+              options={AUDIO_LANGS}
+              sentinel="orig"
+              value={settings.preferredAudioLang}
+              onChange={(code) => set({ preferredAudioLang: code })}
+            />
+          </Section>
 
-            <Section
-              title="Subtitles"
-              subtitle="Your subtitle language. Subtitles in it come on by default when a title's audio is in another language. Off keeps them off by default. Forced subtitles, for the lines a title's audio has in another language, come on either way."
-            >
-              <LangPickerRow
-                options={SUB_LANGS}
-                sentinel="off"
-                value={settings.preferredSubtitleLang}
-                onChange={(code) => set({ preferredSubtitleLang: code })}
-              />
-            </Section>
+          <Section
+            title="Subtitles"
+            subtitle="Your subtitle language. Subtitles in it come on by default when a title's audio is in another language. Off keeps them off by default. Forced subtitles, for the lines a title's audio has in another language, come on either way."
+          >
+            <LangPickerRow
+              options={SUB_LANGS}
+              sentinel="off"
+              value={settings.preferredSubtitleLang}
+              onChange={(code) => set({ preferredSubtitleLang: code })}
+            />
+          </Section>
 
-            <Section
-              title="Account"
-              subtitle="Sign in as a different user on this TV, sign out of the current one, or delete your account."
-            >
-              <RowShell>
-                <div className="flex flex-1 flex-col">
-                  <span className="font-medium">{account?.name ?? 'Not signed in'}</span>
-                  {account?.email ? (
-                    <span className="text-base text-muted">{account.email}</span>
-                  ) : null}
-                </div>
-                <div className="flex items-center space-x-3">
+          <Section
+            title="Account"
+            subtitle="Sign in as a different user on this TV, sign out of the current one, or delete your account."
+          >
+            <RowShell>
+              <div className="flex flex-1 flex-col">
+                <span className="font-medium">{account?.name ?? 'Not signed in'}</span>
+                {account?.email ? (
+                  <span className="text-base text-muted">{account.email}</span>
+                ) : null}
+              </div>
+              <div className="flex items-center space-x-3">
+                <ActionButton
+                  label="Switch account"
+                  icon={<Users className="h-5 w-5" />}
+                  onEnter={() => setOverlay('accounts')}
+                />
+                <ActionButton
+                  label="Sign out"
+                  icon={<LogOut className="h-5 w-5" />}
+                  onEnter={signOut}
+                />
+                {account ? (
                   <ActionButton
-                    label="Switch account"
-                    icon={<Users className="h-5 w-5" />}
-                    onEnter={() => setOverlay('accounts')}
+                    label="Delete Account"
+                    icon={<Trash2 className="h-5 w-5" />}
+                    onEnter={() => navigate('/settings/delete-account')}
                   />
-                  <ActionButton
-                    label="Sign out"
-                    icon={<LogOut className="h-5 w-5" />}
-                    onEnter={signOut}
-                  />
-                  {account ? (
-                    <ActionButton
-                      label="Delete Account"
-                      icon={<Trash2 className="h-5 w-5" />}
-                      onEnter={() => navigate('/settings/delete-account')}
-                    />
-                  ) : null}
-                </div>
-              </RowShell>
-            </Section>
+                ) : null}
+              </div>
+            </RowShell>
+          </Section>
 
+          <Section
+            title="Server"
+            subtitle={host ? `Connected to ${host}.` : 'Connect to a different Chino server.'}
+          >
+            <RowShell>
+              <span className="flex-1 text-muted">
+                Connecting to a different server signs out the accounts on this one.
+              </span>
+              <ActionButton
+                label="Change server"
+                icon={<Server className="h-5 w-5" />}
+                onEnter={changeServer}
+              />
+            </RowShell>
+          </Section>
+
+          {/* The last controls, and what the server's addons add after
+              them, read line by line: it comes into view with them; DOWN
+              enters it at the last controls only, walks its rows, and on
+              the last stays there and shows the page's end. */}
+          <div data-view-whole="" data-focus-lines="">
             <Section
-              title="Server"
-              subtitle={host ? `Connected to ${host}.` : 'Connect to a different Chino server.'}
+              title="Feedback"
+              subtitle="Something not working? File a bug straight to the dev backlog — no typing needed, device and app details ride along automatically."
             >
               <RowShell>
                 <span className="flex-1 text-muted">
-                  Connecting to a different server signs out the accounts on this one.
+                  Pick the closest match to what's going wrong.
                 </span>
                 <ActionButton
-                  label="Change server"
-                  icon={<Server className="h-5 w-5" />}
-                  onEnter={changeServer}
+                  label="Report a problem"
+                  icon={<MessageSquareWarning className="h-5 w-5" />}
+                  onEnter={() => setOverlay('report')}
                 />
               </RowShell>
             </Section>
-
-            {/* The last controls, and what the server's addons add after
-                them, read line by line: it comes into view with them; DOWN
-                enters it at the last controls only, walks its rows, and on
-                the last stays there and shows the page's end. */}
-            <div data-view-whole="" data-focus-lines="">
-              <Section
-                title="Feedback"
-                subtitle="Something not working? File a bug straight to the dev backlog — no typing needed, device and app details ride along automatically."
-              >
-                <RowShell>
-                  <span className="flex-1 text-muted">
-                    Pick the closest match to what's going wrong.
-                  </span>
-                  <ActionButton
-                    label="Report a problem"
-                    icon={<MessageSquareWarning className="h-5 w-5" />}
-                    onEnter={() => setOverlay('report')}
-                  />
-                </RowShell>
-              </Section>
-              <AddonsGroup />
-            </div>
+            <AddonsGroup />
           </div>
         </div>
       </div>
-
-      {overlay === 'report' ? (
-        <ReportProblemDialog onClose={() => setOverlay(null)} />
-      ) : null}
-      {overlay === 'accounts' ? (
-        <SwitchAccountDialog onClose={() => setOverlay(null)} />
-      ) : null}
-    </div>
+    </Frame>
   );
 }
 

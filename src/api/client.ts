@@ -304,9 +304,36 @@ export class ChinoClient {
     if (!r.ok) throw new Error(`chino-api ${r.status}`);
   }
 
-  /** POST /v1/me/items/{id}/watched — mark watched. */
-  async setWatched(id: string): Promise<void> {
-    await this.watchedFlag(id, 'POST');
+  /** POST /v1/me/items/{id}/watched — mark watched. With `on` (a day, today or
+   *  earlier, `YYYY-MM-DD`, and the viewer's time zone) the viewing is the
+   *  one of that day (16.C30); a refused day throws an error whose `refusal`
+   *  is the server's word for it (`watched_on_in_future`). */
+  async setWatched(id: string, on?: { day: string; tz: string }): Promise<void> {
+    if (!on) {
+      await this.watchedFlag(id, 'POST');
+      return;
+    }
+    const r = await boundedFetch(
+      `${this.base()}/v1/me/items/${encodeURIComponent(id)}/watched?tz=${encodeURIComponent(on.tz)}`,
+      {
+        method: 'POST',
+        headers: this.authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ watched_on: on.day }),
+      },
+    );
+    if (r.ok) return;
+    let refusal = '';
+    if (r.status === 400) {
+      try {
+        const body = (await r.json()) as { error?: unknown };
+        if (typeof body.error === 'string') refusal = body.error;
+      } catch {
+        /* plain text: a bad zone */
+      }
+    }
+    const err = new Error(`chino-api ${r.status}`) as Error & { refusal: string };
+    err.refusal = refusal;
+    throw err;
   }
 
   /** DELETE /v1/me/items/{id}/watched — clear watched. */

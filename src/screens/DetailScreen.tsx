@@ -44,6 +44,7 @@ import { navigate, back } from '@/router';
 import { Spinner } from '@/components/Spinner';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { TitleSections } from '@/components/addons/TitleSections';
+import { WatchedDayQuestion } from '@/components/WatchedDayQuestion';
 import { CARD_LINE, CARD_TITLE } from '@/components/cardFaces';
 import { groupCredits } from '@/lib/credits';
 import { failedLine } from '@/lib/requests';
@@ -51,6 +52,7 @@ import { opensExpanded, seasonTitle, seasonsInOrder } from '@/lib/seasons';
 import { languageName } from '@/lib/subtitles';
 import { sectionTitleId } from '@/lib/titleSections';
 import { trailerChoice, trailerPath } from '@/lib/trailers';
+import { zoneName } from '@/lib/watchedDay';
 
 /** GET /v1/items/{id}/progress — saved resume position (seconds), for the
  *  Resume label. Unreadable → no Resume button; the player reads it again. */
@@ -105,6 +107,10 @@ interface DetailScreenProps {
  * across navigations between detail pages, e.g. cast → person → back, or a
  * "More like this" selection).
  */
+/** Focus keys of the watched actions, where the question's end puts the focus back. */
+const TITLE_WATCHED_KEY = 'detail/watched';
+const episodeWatchedKey = (id: string): string => `detail/watched/${id}`;
+
 export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
   const [item, setItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
@@ -304,32 +310,65 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
     })();
   }, [item, inWatchlist]);
 
-  const toggleWatched = useCallback(() => {
-    if (!item) return;
-    const next = !watched;
-    setWatched(next); // optimistic
-    void (next ? api.setWatched(item.id) : api.unsetWatched(item.id)).catch(() => undefined);
-  }, [item, watched]);
+  // The title, or an episode, a mark as watched is being asked a day for
+  // (16.C30), and where the focus goes back to when the question ends.
+  const [asking, setAsking] = useState<{ id: string; episode: boolean; back: string } | null>(null);
 
-  const onEpisodeWatched = useCallback((episodeId: string, makeWatched: boolean) => {
+  const flipWatched = useCallback((id: string, episode: boolean, makeWatched: boolean) => {
+    if (!episode) {
+      setWatched(makeWatched);
+      return;
+    }
     // Optimistically flip the loaded episode's watched_at so the row's green
-    // check updates instantly, then POST/DELETE (web/androidtv parity).
+    // check updates instantly (web/androidtv parity).
     setSeasons((prev) =>
       prev.map((s) =>
-        s.episodes.some((e) => e.id === episodeId)
+        s.episodes.some((e) => e.id === id)
           ? {
               ...s,
               episodes: s.episodes.map((e) =>
-                e.id === episodeId ? { ...e, watched_at: makeWatched ? 'now' : null } : e,
+                e.id === id ? { ...e, watched_at: makeWatched ? 'now' : null } : e,
               ),
             }
           : s,
       ),
     );
-    void (makeWatched ? api.setWatched(episodeId) : api.unsetWatched(episodeId)).catch(
-      () => undefined,
-    );
   }, []);
+
+  const toggleWatched = useCallback(() => {
+    if (!item) return;
+    if (watched) {
+      setWatched(false); // optimistic
+      void api.unsetWatched(item.id).catch(() => undefined);
+    } else {
+      setAsking({ id: item.id, episode: false, back: TITLE_WATCHED_KEY });
+    }
+  }, [item, watched]);
+
+  const onEpisodeWatched = useCallback(
+    (episodeId: string, makeWatched: boolean) => {
+      if (makeWatched) {
+        setAsking({ id: episodeId, episode: true, back: episodeWatchedKey(episodeId) });
+        return;
+      }
+      flipWatched(episodeId, true, false);
+      void api.unsetWatched(episodeId).catch(() => undefined);
+    },
+    [flipWatched],
+  );
+
+  // After the question the focus goes back to the action it was asked from.
+  const askedFrom = useRef('');
+  useEffect(() => {
+    if (asking) {
+      askedFrom.current = asking.back;
+      return;
+    }
+    if (askedFrom.current) {
+      focusKey(askedFrom.current);
+      askedFrom.current = '';
+    }
+  }, [asking]);
 
   if (loading) return <Spinner label="Loading…" />;
   if (error || !item) {
@@ -459,6 +498,7 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
                 active={watched}
                 label={watched ? 'Mark as unwatched' : 'Mark as watched'}
                 onEnter={toggleWatched}
+                focusKey={TITLE_WATCHED_KEY}
               />
             </div>
 
@@ -490,6 +530,30 @@ export default function DetailScreen({ id }: DetailScreenProps): JSX.Element {
         ) : null}
 
         {sectionsFor ? <TitleSections titleId={sectionsFor} onCards={onSectionCards} /> : null}
+        {asking ? (
+          <WatchedDayQuestion
+            answer={{
+              today: () => {
+                flipWatched(asking.id, asking.episode, true);
+                setAsking(null);
+                void api.setWatched(asking.id).catch(() => undefined);
+              },
+              day: async (iso) => {
+                try {
+                  await api.setWatched(asking.id, { day: iso, tz: zoneName() });
+                } catch (e) {
+                  if ((e as { refusal?: string }).refusal === 'watched_on_in_future') return 'refused';
+                  setAsking(null); // not marked: the title stays as it was
+                  return 'done';
+                }
+                flipWatched(asking.id, asking.episode, true);
+                setAsking(null);
+                return 'done';
+              },
+              cancel: () => setAsking(null),
+            }}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -546,13 +610,15 @@ function ActionCircle({
   active,
   label,
   onEnter,
+  focusKey: key,
 }: {
   icon: JSX.Element;
   active: boolean;
   label: string;
   onEnter: () => void;
+  focusKey?: string;
 }): JSX.Element {
-  const { ref, focused } = useFocusable({ onEnter });
+  const { ref, focused } = useFocusable({ onEnter, focusKey: key });
   return (
     <div
       ref={ref}
@@ -868,7 +934,7 @@ function EpisodeRow({
           ) : null}
         </div>
       </div>
-      <EpisodeWatchedToggle watched={watched} onToggle={onToggleWatched} />
+      <EpisodeWatchedToggle watched={watched} onToggle={onToggleWatched} focusKey={episodeWatchedKey(episode.id)} />
     </div>
   );
 }
@@ -876,11 +942,13 @@ function EpisodeRow({
 function EpisodeWatchedToggle({
   watched,
   onToggle,
+  focusKey: key,
 }: {
   watched: boolean;
   onToggle: () => void;
+  focusKey: string;
 }): JSX.Element {
-  const { ref, focused } = useFocusable({ onEnter: onToggle });
+  const { ref, focused } = useFocusable({ onEnter: onToggle, focusKey: key });
   return (
     <div
       ref={ref}
